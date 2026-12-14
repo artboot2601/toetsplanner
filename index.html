@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Art's toetsplanner</title>
+<meta name="claude:search" content="Interactieve studieplanner voor een toetsweek: een kalender van december tot januari waarin je op een dag tikt en ziet wat je die dag moet leren, per vak met afvinkbare taken. Met ingebouwde flashcards om woordjes slim te stampen en quizzen voor begrippen en grammatica. Werkt op laptop en telefoon, lijkt op een schoolagenda met huiswerkplanner.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121211);--ink:light-dark(#161616,#f2f1ec);--mut:light-dark(#5d5b55,#a9a79f);--card:light-dark(#f5f4ee,#1d1d1b);--line:light-dark(#e3e1d8,#33322e);--hd:light-dark(#ffd23f,#26220f);--hdink:light-dark(#161616,#ffd23f);--acc:light-dark(#161616,#ffd23f);--accink:light-dark(#ffd23f,#161616);--vak:light-dark(#fff6d1,#24210f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif;line-height:1.05;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid #2f6bff;outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 18px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--hd);color:var(--hdink);padding:22px 0 20px}
+.hgrid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:18px 28px;align-items:end}
+header h1{font-size:clamp(34px,6vw,52px);font-weight:900;letter-spacing:-.01em}
+header .sub{margin:6px 0 0;font-weight:500}
+.next{justify-self:end;text-align:right}
+.next b{display:block;font:900 clamp(40px,7vw,60px)/1 Archivo,sans-serif}
+.next span{font-weight:600}
+.prog{grid-column:1/-1;display:flex;align-items:center;gap:12px;font-weight:600;font-size:14px}
+.bar{flex:1;height:12px;border-radius:99px;background:color-mix(in srgb,var(--hdink) 18%,transparent);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--hdink);border-radius:99px;transition:width .4s}
+#open{grid-column:1/-1;display:none;background:var(--hdink);color:var(--hd);border:0;border-radius:12px;padding:10px 14px;font-weight:600;text-align:left;min-height:44px}
+@media(max-width:620px){.hgrid{grid-template-columns:1fr}.next{justify-self:start;text-align:left}}
+</style>
+<header>
+ <div class="wrap hgrid">
+  <div><h1>Art's toetsplanner</h1><p class="sub">Elke dag een beetje. Tik op een dag om te zien wat je moet doen.</p></div>
+  <div class="next" id="next"></div>
+  <button id="open"></button>
+  <div class="prog"><span id="pct">0%</span><div class="bar"><i id="pbar"></i></div><span id="cnt"></span></div>
+ </div>
+</header>
+
+<style>
+main{padding:22px 0 10px}
+.grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:1fr}}
+.cal{background:var(--card);border-radius:20px;padding:14px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:13px;color:var(--mut);margin:2px 4px 12px}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.dn{font-size:12px;font-weight:600;color:var(--mut);text-align:center;padding:2px 0 4px}
+.mon{grid-column:1/-1;font:800 18px Archivo,sans-serif;margin:10px 4px 4px}
+.d{position:relative;border:2px solid transparent;background:var(--bg);border-radius:12px;min-height:66px;padding:5px 5px 6px;text-align:left;display:flex;flex-direction:column;gap:3px}
+.d .n{font:800 17px/1 Archivo,sans-serif}
+.d.off{opacity:.3;cursor:default;background:transparent}
+.d.vak{background:var(--vak)}
+.d.free .n::after{content:" vrij";font:600 10px Inter,sans-serif;color:var(--mut)}
+.d.today{border-color:var(--line)}
+.d.today .n{text-decoration:underline 3px;text-underline-offset:3px}
+.d.sel{border-color:var(--ink)}
+.dots{display:flex;flex-wrap:wrap;gap:3px;margin-top:auto}
+.dots i{width:12px;height:5px;border-radius:3px}
+.d.done .dots i{opacity:.35}
+.d .ok{position:absolute;top:5px;right:6px;width:16px;height:16px}
+.tb{font:700 10px/1.15 Inter,sans-serif;color:#fff;border-radius:5px;padding:2px 4px;display:block}
+@media(max-width:420px){.d{min-height:58px;padding:4px}.dots i{width:8px}.tb{font-size:9px;padding:1px 2px}}
+</style>
+<main class="wrap">
+ <div class="grid">
+  <section class="cal" aria-label="Kalender">
+   <div class="legend" id="legend"></div>
+   <div class="wk" id="cal"></div>
+   <p style="font-size:13px;color:var(--mut);margin:12px 4px 2px">Gele vakjes = kerstvakantie (19 dec t/m 3 jan). Je vinkjes worden onthouden op dit apparaat. Zet synchroniseren aan (onderaan) om ze ook op je andere apparaten te zien.</p>
+  </section>
+
+<style>
+.day{position:sticky;top:12px}
+@media(max-width:900px){.day{position:static}}
+.dh{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.dh h2{font-size:clamp(26px,4vw,34px);flex:1}
+.nav{width:44px;height:44px;border-radius:12px;border:2px solid var(--line);background:var(--bg);font-size:20px;font-weight:700}
+.nav:disabled{opacity:.3;cursor:default}
+.note{border-radius:14px;padding:12px 14px;margin-bottom:10px;font-weight:600;color:#fff}
+.note.soft{background:var(--card);color:var(--ink);font-weight:500}
+.task{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;padding:14px;border-radius:16px;background:var(--card);margin-bottom:10px;border-left:6px solid var(--c)}
+.chk{width:44px;height:44px;border-radius:12px;border:3px solid var(--c);background:var(--bg);display:grid;place-items:center}
+.chk svg{opacity:0;width:24px;height:24px}
+.task.done .chk{background:var(--c)}
+.task.done .chk svg{opacity:1}
+.task.done h3{text-decoration:line-through;opacity:.55}
+.meta{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--mut);margin-bottom:3px}
+.chip{background:var(--c);color:#fff;border-radius:6px;padding:1px 7px;font-weight:700;font-size:12px}
+.task h3{font:700 17px/1.3 Inter,sans-serif}
+.task p{margin:5px 0 0;font-size:15px;color:var(--mut);line-height:1.5}
+.task p b{color:var(--ink)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.act{border:0;border-radius:10px;padding:9px 13px;min-height:40px;font-weight:700;font-size:14px;background:var(--acc);color:var(--accink)}
+.tot{font-size:14px;color:var(--mut);margin:4px 2px 0}
+</style>
+  <section class="day" aria-live="polite">
+   <div class="dh"><button class="nav" id="prev" aria-label="Vorige dag">‹</button><h2 id="dtitle"></h2><button class="nav" id="nextd" aria-label="Volgende dag">›</button></div>
+   <div id="dbody"></div>
+  </section>
+ </div>
+</main>
+
+<style>
+.band{padding:30px 0 14px}
+.band h2{font-size:clamp(26px,4vw,36px);margin-bottom:6px}
+.band>.wrap>p{color:var(--mut);margin:0 0 16px;max-width:70ch}
+.tests{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.test{border-radius:14px;padding:12px;color:#fff}
+.test b{display:block;font:800 19px/1.1 Archivo,sans-serif}
+.test span{font-size:14px;font-weight:600;opacity:.92}
+.decks{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.deck{text-align:left;border:0;border-radius:14px;padding:14px;background:var(--card);border-left:6px solid var(--c);min-height:76px}
+.deck b{display:block;font-size:16px}
+.deck span{font-size:13px;color:var(--mut)}
+footer{padding:26px 0 40px;color:var(--mut);font-size:13px}
+</style>
+<section class="band"><div class="wrap">
+ <h2>Toetsweek</h2>
+ <p>Dit zijn de toetsen. Het vak dat het eerst komt, heb je ook als eerste af.</p>
+ <div class="tests" id="tests"></div>
+</div></section>
+<section class="band"><div class="wrap">
+ <h2>Oefenen</h2>
+ <p>Hier kun je altijd oefenen, ook als het niet op de planning staat. Woordjes die je nog niet kent komen vaker terug.</p>
+ <div class="decks" id="decks"></div>
+</div></section>
+<footer><div class="wrap">
+  <div>Gemaakt op basis van de toetsplanning en studiewijzers van 2vwo. Bij twijfel geldt wat de docent of de studiewijzer zegt.</div>
+  <div style="margin-top:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+    <button id="syncBtn" style="border:2px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 12px;font-weight:600;min-height:40px">Synchroniseren instellen</button>
+    <span id="syncStatus" style="font-size:13px;color:var(--mut)">Synchroniseren staat uit (alleen op dit apparaat).</span>
+  </div>
+</div></footer>
+
+<style>
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:12px;z-index:9}
+.ov.on{display:flex}
+.box{background:var(--bg);color:var(--ink);width:min(560px,100%);max-height:calc(100dvh - 24px);overflow:auto;border-radius:22px;padding:18px}
+.bh{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.bh h3{flex:1;font-size:22px}
+.x{width:44px;height:44px;border-radius:12px;border:2px solid var(--line);background:var(--bg);font-size:20px;font-weight:700}
+.seg{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.seg button{border:2px solid var(--line);background:var(--bg);border-radius:10px;padding:7px 12px;font-weight:600;font-size:14px;min-height:40px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.fc{width:100%;min-height:200px;border-radius:18px;border:0;background:var(--c);color:#fff;padding:22px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:10px}
+.fc .q{font:800 clamp(24px,6vw,34px)/1.15 Archivo,sans-serif}
+.fc .a{font-size:20px;font-weight:600;background:rgba(0,0,0,.22);border-radius:10px;padding:6px 12px}
+.fc small{opacity:.85;font-size:13px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.big{border:0;border-radius:14px;min-height:54px;font-weight:800;font-size:17px;color:#fff}
+.big.y{background:#14a44d}.big.n{background:#e63946}.big.g{background:var(--ink);color:var(--bg);grid-column:1/-1}
+.stat{display:flex;justify-content:space-between;font-size:14px;color:var(--mut);margin-top:10px}
+.mini{height:8px;border-radius:9px;background:var(--line);overflow:hidden;margin-top:6px}
+.mini i{display:block;height:100%;background:var(--c)}
+.opt{display:block;width:100%;text-align:left;border:2px solid var(--line);background:var(--card);border-radius:12px;padding:12px 14px;margin-top:8px;min-height:48px;font-size:16px}
+.opt.r{border-color:#14a44d;background:color-mix(in srgb,#14a44d 18%,var(--card))}
+.opt.w{border-color:#e63946;background:color-mix(in srgb,#e63946 18%,var(--card))}
+.qq{font-size:18px;font-weight:600;margin:4px 0 6px}
+.why{margin-top:10px;font-size:15px;background:var(--card);border-radius:12px;padding:10px 12px}
+.end{text-align:center;padding:16px 0}
+.end b{display:block;font:900 54px/1 Archivo,sans-serif}
+.info{font-size:15px;color:var(--mut);margin:0 0 12px}
+</style>
+<div class="ov" id="ov" role="dialog" aria-modal="true" aria-labelledby="btitle"><div class="box" id="box"></div></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+{
+const V={ak:{n:'Aardrijkskunde',c:'#0e9f6e'},fr:{n:'Frans',c:'#2f6bff'},bio:{n:'Biologie',c:'#6f9a12'},wis:{n:'Wiskunde',c:'#f26b0f'},du:{n:'Duits',c:'#e63946'},gs:{n:'Geschiedenis',c:'#9b5de5'},na:{n:'NaSC',c:'#0a9fd0'},nl:{n:'Nederlands',c:'#e0468f'}};
+const TESTS=[['2027-01-13','ak'],['2027-01-14','fr'],['2027-01-14','bio'],['2027-01-15','wis'],['2027-01-18','du'],['2027-01-18','gs'],['2027-01-19','na'],['2027-01-19','nl']];
+const FREE={'2026-12-24':'Kerstavond: vrij!','2026-12-25':'Eerste Kerstdag: vrij!','2026-12-26':'Tweede Kerstdag: vrij!','2026-12-31':'Oudejaarsdag: vrij!','2027-01-01':'Nieuwjaarsdag: vrij!'};
+
+/* [vak, titel, uitleg, minuten, oefening(en)] */
+const P={
+'2026-12-15':[['nl','Catch lezen: blz. 141–152','Lees 12 bladzijden. Vertel daarna in 2 zinnen wat er gebeurde (hardop of in je schrift).',20],['fr','Woordjes hfd 1: 1–6','<b>le voyage</b> t/m <b>l’excursion</b>. Eerst Frans → Nederlands, daarna andersom.',10,'fr1'],['gs','§2.1 Bestuur van de Republiek','Lees §2.1 in Memo en je aantekeningen. <b>Leerdoel:</b> je kunt uitleggen hoe de Republiek wordt bestuurd. Let op: regenten, stadhouder, raadspensionaris, gewesten, Staten-Generaal, Gewestelijke Staten.',20]],
+'2026-12-16':[['nl','Catch lezen: blz. 153–164','12 bladzijden. Wie komt er in voor? Onthoud de namen.',20],['wis','H1 herhalen: rekenen met letters (1)','Blader blz. 9–39 door. Maak <b>DT 1, 2, 3 en 4</b>. Kijk na: goed = krul, fout = kruis en verbeteren.',25],['ak','§3.1 begrippen en leerdoelen','Lees §3.1 en je aantekeningen. Maak van elk begrip een kaartje: begrip op de voorkant, uitleg op de achterkant.',15]],
+'2026-12-17':[['nl','Catch lezen: blz. 165–176','12 bladzijden.',20],['fr','Woordjes hfd 1: 7–12 + herhaal 1–6','<b>la montagne</b> t/m <b>la météo</b>. Daarna nog één rondje 1–6.',10,['fr2','fr1']],['du','Redemittel zinnen 1–8 (kennismaken)','Lees de 8 zinnen hardop in het Duits. Doe dan één ronde stampen Nederlands → Duits.',10,'rede']],
+'2026-12-18':[['bio','Thema 3 basisstof 1','Lees basisstof 1. Schrijf de vetgedrukte begrippen met uitleg op. Maak af wat je nog niet af had.',25],['ak','§3.2 begrippen en leerdoelen','Lees §3.2 + aantekeningen. Maak weer kaartjes.',15],['fr','Chapitre 2: woorden A 1–10','<b>le mariage</b> t/m <b>parfois</b>. Leer ze beide kanten op (zo staat het in je boek).',10,'fa1']],
+'2026-12-19':[['nl','Catch lezen: blz. 177–190','Vakantie! Lekker lezen.',25],['gs','Begrippen bestuur oefenen','Doe de begrippenquiz. Fout? Lees de uitleg en doe hem nog eens.',10,'gsq'],['fr','Chapitre 2: woorden A 11–20','<b>mignon(ne)</b> t/m <b>changer</b>.',10,'fa2']],
+'2026-12-20':[['fr','Woorden A herhalen + 18 woordjes hfd 1','Even stampen.',15,['fa','fr']],['fr','Hoofdstuk 1: A en B','Lees de uitleg van A en B in hoofdstuk 1 en maak per onderdeel 2 opdrachten opnieuw.',20]],
+'2026-12-21':[['nl','Catch lezen: blz. 191–205','15 bladzijden.',25],['wis','H1 herhalen: rekenen met letters (2)','Blz. 36–37 en 40–41. Maak <b>DT 5 t/m 11</b>.',25],['du','Dagen van de week en kleuren','Stampen, beide kanten op.',10,'dukl']],
+'2026-12-22':[['bio','Thema 3 basisstof 2','Lees basisstof 2 en schrijf de begrippen op.',25],['fr','Woordjes hfd 1: 13–18 + herhaal 1–12','<b>il fait froid</b> t/m <b>la ville</b>.',10,['fr3','fr']],['na','H4 §4.1','Lees §4.1. Schrijf de belangrijkste begrippen en formules op en maak 2 opgaven opnieuw.',25]],
+'2026-12-23':[['nl','Catch lezen: blz. 206–220','15 bladzijden.',25],['gs','§2.2 Handel en economie','Lees §2.2 + aantekeningen. <b>Leerdoel:</b> waarom maakt de Republiek sociaal en economisch een ‘Gouden Eeuw’ door? Begrippen: Val van Antwerpen, stapelmarkt, moedernegotie, handelskapitalisme, driehoekshandel, VOC, WIC, handelsmonopolie, plantageslavernij.',25],['fr','Chapitre 2: woorden B 1–10','<b>le lapin</b> t/m <b>heureux, heureuse</b>.',10,'fb1']],
+'2026-12-27':[['nl','Catch lezen: blz. 221–235','15 bladzijden.',25],['gs','§2.3 Cultuur in de Gouden Eeuw','Lees §2.3 + aantekeningen. <b>Leerdoel:</b> waarom is er op cultureel gebied een ‘Gouden Eeuw’? Begrippen: migratie, tolerantie, Hollands realisme, burgerlijke cultuur, portret, Rembrandt, Jan Steen, Vermeer.',20],['fr','Chapitre 2: woorden B 11–20','<b>vieux, vieille</b> t/m <b>on peut</b>.',10,'fb2'],['fr','Hoofdstuk 1: C','Lees de uitleg van onderdeel C in hoofdstuk 1 en maak per onderdeel 2 opdrachten opnieuw.',10]],
+'2026-12-28':[['ak','§3.3 begrippen en leerdoelen','Lees §3.3 + aantekeningen. Kaartjes maken.',15],['du','Rangtelwoorden','Regel: 1–19 krijgt <b>-te</b>, vanaf 20 <b>-ste</b>. Let op: erste, dritte, siebte, achte.',10,'dura'],['na','H4 §4.2','Lees §4.2, begrippen en formules op een rij, 2 opgaven opnieuw.',25],['fr','Chapitre 2: zinnen C (over je familie)','11 zinnen. Zeg ze hardop.',10,'fc']],
+'2026-12-29':[['nl','Catch lezen: blz. 236–256 (uit!)','Het laatste stuk. Daarna is het boek uit.',30],['wis','Voorkennis + §3.1A','Theorie A–D (blz. 102), opg. 1 en 2. §3.1A grafiek van een lineaire formule (blz. 103): maak opg. 1, 3, 5, 7, 9 opnieuw.',25]],
+'2026-12-30':[['bio','Thema 3 basisstof 3','Lees basisstof 3 en schrijf de begrippen op.',25],['na','H4 §4.3','Lees §4.3, begrippen en formules op een rij, 2 opgaven opnieuw.',25],['fr','Chapitre 2: woorden E 1–10','<b>la tante</b> t/m <b>maintenant</b>.',10,'fe1']],
+'2027-01-02':[['nl','Vragen over Catch','Bespreek de vragen met papa. Hij heeft de tips.',20,'nlq'],['na','H4 §4.4','Lees §4.4, begrippen en formules op een rij, 2 opgaven opnieuw.',25],['fr','Woorden E 11–20 + grammatica D','<b>vite</b> t/m <b>gagner</b>. Lees daarna D: bon/bonne, beau/belle, nouveau/nouvelle, vieux/vieille (blz. 90) en doe de oefening.',20,['fe2','frd']]],
+'2027-01-03':[['wis','§3.1B + §3.2A','Blz. 107: r.c. en snijpunt met de y-as aflezen (opg. 14–18). Blz. 108–109: formule y = ax + b opstellen (opg. 19–25). Maak per paragraaf 3 opgaven opnieuw.',30],['ak','§3.4 begrippen en leerdoelen','Lees §3.4 + aantekeningen. Kaartjes maken.',15],['fr','Chapitre 2: woorden F 1–10','<b>la maison</b> t/m <b>la fenêtre</b>.',10,'ff1'],['fr','Hoofdstuk 1: D','Lees de uitleg van onderdeel D in hoofdstuk 1 en maak per onderdeel 2 opdrachten opnieuw.',10]],
+'2027-01-04':[['ak','§3.5 begrippen en leerdoelen','Lees §3.5 + aantekeningen. Kaartjes maken.',15],['fr','Woorden F 11–20 + zinnen G','<b>les loisirs</b> t/m <b>je vis</b>. Daarna de zinnen over je huis en kamer.',20,['ff2','fg']],['fr','Chapitre 2: grammatica H, werkwoorden op -er','Blz. 91. Haal -er weg (habit-) en plak de uitgang erachter: je -e, tu -es, il/elle/on -e, nous -ons, vous -ez, ils/elles -ent. En: il/elle/ils/elles in plaats van een onderwerp. Doe daarna de oefening.',15,'frh'],['du','Grammatica A+B: zwakke werkwoorden op -d, -t, s-klank','S. 161. <b>arbeiten</b> → du arbeit<b>e</b>st, er arbeit<b>e</b>t. <b>reisen</b> → du reist. Doe daarna de oefening.',20,'dug']],
+'2027-01-05':[['bio','Thema 3 basisstof 4','Lees basisstof 4 en schrijf de begrippen op.',25],['wis','§3.2B + §3.2C','Blz. 110–111 lijn evenwijdig aan een andere lijn (opg. 26–32). Blz. 112 lineair verband (opg. 33–41). 3 opgaven per paragraaf.',30],['gs','Het Rampjaar 1672','<b>Leerdoel:</b> hoe leidt het Rampjaar tot het einde van de ‘Gouden Eeuw’? Begrippen: Rampjaar, Johan de Witt, Willem III.',15]],
+'2027-01-06':[['ak','§3.6 begrippen en leerdoelen','Lees §3.6 + aantekeningen. Kaartjes maken.',15],['fr','Herhalen: woorden A en B','Nu ook Nederlands → Frans.',20,['fa','fb']],['fr','Hoofdstuk 1: E','Lees de uitleg van onderdeel E in hoofdstuk 1 en maak per onderdeel 2 opdrachten opnieuw.',10],['du','Lernbox Lektion 1+2 (Duits → Nederlands)','S. 154–155. Lees de woorden hardop, dek het Nederlands af en vertaal.',20]],
+'2027-01-07':[['bio','Thema 3 basisstof 5','Lees basisstof 5 en schrijf de begrippen op.',25],['wis','§3.3A + §3.3B','Blz. 116 oplossing van een vergelijking (opg. 42–45, 47, 48; in de studiewijzer staat “48 t/m 45”, check even). Blz. 118–119 balansmethode (opg. 49–51).',30],['fr','Herhalen: woorden E en F + grammatica H','Nu ook Nederlands → Frans. Daarna nog een keer de werkwoorden op -er.',20,['fe','ff','frh']]],
+'2027-01-08':[['ak','§3.7 begrippen en leerdoelen','Lees §3.7 + aantekeningen. Nu heb je alle kaartjes.',15],['fr','Zinnen C en G + feestdagen','Zinnen beide kanten op, daarna de feestdagen-quiz.',20,['fc','fg','frf']],['du','Lernbox Lektion 4+5 (Duits → Nederlands)','S. 154–155. Afdekken en vertalen.',20]],
+'2027-01-09':[['bio','Thema 3 basisstof 6','Lees basisstof 6 en schrijf de begrippen op.',25],['wis','§3.3C + §3.4A','Blz. 120 vergelijkingen met een min (opg. 52–59). Blz. 123 x aan beide kanten (opg. 60–67). 3 opgaven per paragraaf.',30],['gs','Alle begrippen: quiz','Doe de quiz 2 keer.',15,'gsq']],
+'2027-01-10':[['ak','Alle begrippen §3.1–3.7 herhalen','Pak je kaartjes. Maak twee stapels: “weet ik” en “nog niet”. Herhaal de “nog niet”-stapel tot hij leeg is.',25],['bio','Begrippen basisstof 1–3 herhalen','Je eigen lijstjes doorlopen. Dek de uitleg af.',15],['fr','Hoofdstuk 1: F','Lees de uitleg van onderdeel F in hoofdstuk 1 en maak 2 opdrachten opnieuw.',10],['fr','Alles: Nederlands → Frans','Zet de richting op NL → FR. De oefening pakt telkens je 20 zwakste woorden uit Chapitre 2; doe er 2 rondjes van.',15,['f2','fr']]],
+'2027-01-11':[['ak','Leerdoelen hardop uitleggen','Lees elk leerdoel van §3.1–3.7 en leg het hardop uit (aan papa of aan jezelf). Lukt het niet? Lees die paragraaf nog eens.',20],['bio','Begrippen basisstof 4–6 herhalen','Je eigen lijstjes doorlopen. Dek de uitleg af.',15],['fr','Hoofdstuk 1: G','Lees de uitleg van onderdeel G in hoofdstuk 1 en maak 2 opdrachten opnieuw.',10],['wis','§3.4B + §3.4C','Blz. 126 vergelijkingen met haakjes (opg. 69–71, 73, 74). Blz. 127–128 met breuken (opg. 76–78).',25]],
+'2027-01-12':[['ak','Laatste check: aantekeningen','Lees je aantekeningen uit de les nog één keer. Morgen toets!',15],['fr','Grammatica D + zwakste woorden','Blader hoofdstuk 1 A–G nog snel door. Dan Chapitre 2: grammatica D en H nog één keer en stampen.',20,['frd','frh','f2']],['bio','Leerdoelen thema 3 hardop uitleggen','Wat kun je nog niet uitleggen? Lees dat stukje terug.',20],['wis','§3.5A problemen oplossen met een vergelijking','Blz. 129, kies 3 opgaven uit 81–86.',15]],
+'2027-01-13':[['fr','Laatste ronde Frans','Zwakste woorden, de zinnen, de 18 woordjes van hfd 1, de werkwoorden op -er en de feestdagen. Kort en krachtig voor morgen.',20,['f2','fc','fg','fr','frh','frf']],['bio','Laatste check thema 3','Lees je begrippenlijst nog één keer door.',20]],
+'2027-01-14':[['wis','Gemengde opgaven 1–9','Blz. 132–133. Alles nakijken. Wat fout ging: theorie terug lezen. Morgen toets (50 min).',40]],
+'2027-01-15':[['du','Lernbox Lektion 3+6 (Nederlands → Duits)','S. 156–157. Dek het Duits af en vertaal vanuit het Nederlands.',20],['gs','Leerdoelen 1 en 2 uitleggen','Bestuur en economie: leg het hardop uit met de begrippen erin.',15],['na','Vaardigheden 7, 8 en 12','Lees de uitleg en maak bij elke vaardigheid een voorbeeld.',20]],
+'2027-01-16':[['du','Grammatica C+D + bezittelijk vnw + voltooid deelwoord','S. 161–162 en S. 94: persoonlijk voornaamwoord, geslachtsregels, mein/dein/sein/ihr. Doe daarna de oefening.',25,'dug'],['gs','Leerdoelen 3 en 4 + quiz','Cultuur en Rampjaar uitleggen, dan de quiz.',20,'gsq'],['na','Vaardigheden 2, 3 en 4','Lees de uitleg en maak bij elke vaardigheid een voorbeeld.',20]],
+'2027-01-17':[['du','Oefentoets + Versterk jezelf (NaKlar)','Maak de oefentoets in de online leeromgeving. Kijk ook naar de extra informatie in Teams. Leesvaardigheid zit er ook in.',30],['du','Redemittel, dagen, kleuren, rangtelwoorden','Snel nog een rondje.',10,['rede','dukl','dura']],['gs','PowerPoint op Teams + alle begrippen','Loop de PowerPoint door en doe de begrippen nog één keer.',20,'gsf'],['na','§4.1 + §4.2 herhalen','Je samenvatting doorlezen en per paragraaf 1 opgave.',20]],
+'2027-01-18':[['na','§4.3 + §4.4 herhalen','Samenvatting doorlezen, per paragraaf 2 opgaven.',30],['nl','Vragen over Catch nog eens','Kun je alle vragen beantwoorden?',15,'nlq']],
+'2027-01-19':[]
+};
+
+const mk=(p,a)=>a.map((x,i)=>[x[0],x[1],p+i]);
+const FRW=mk('fr',[['le voyage','de reis'],['pauvre','arm'],['la découverte','de ontdekking'],['au printemps','in de lente'],['allemand','Duits'],['l’excursion','de excursie'],['la montagne','de berg'],['la semaine','de week'],['incroyable','ongelofelijk'],['j’ai peur','ik ben bang'],['en bateau','met de boot'],['la météo','het weerbericht'],['il fait froid','het is koud'],['la soirée','de avond'],['je prends','ik neem'],['pourquoi','waarom'],['presque','bijna'],['la ville','de stad']]);
+const FA=mk('fa',[['le mariage','het huwelijk'],['la fête','het feest'],['le cousin, la cousine','de neef, de nicht'],['tout le monde','iedereen'],['j’attends','ik wacht (op)'],['un/une autre','een ander(e)'],['là-bas','daar(ginds)'],['à côté de','naast'],['souvent','vaak'],['parfois','soms'],['mignon(ne)','schattig'],['pénible','lastig'],['sympa','aardig, leuk'],['le/la pauvre','de arme ziel'],['en train de','bezig met'],['on vient','we komen'],['je n’ai pas faim','ik heb geen honger'],['regarder','kijken (naar)'],['partager','delen'],['changer','veranderen']]);
+const FB=mk('fb',[['le lapin','het konijn'],['la tortue','de schildpad'],['le hamster','de hamster'],['l’oiseau (m)','de vogel'],['le poisson','de vis'],['le cochon d’Inde','de cavia'],['je m’occupe de','ik zorg voor'],['la nourriture','het voedsel, het eten'],['malade','ziek'],['heureux, heureuse','gelukkig'],['vieux, vieille','oud'],['actif, active','actief'],['gentil(le)','aardig, lief'],['câlin(e)','aanhalig'],['intelligent(e)','slim'],['acheter','kopen'],['donner','geven'],['exister','bestaan'],['aider','helpen'],['on peut','we kunnen']]);
+const FE=mk('fe',[['la tante','de tante'],['le copain, la copine','de vriend, de vriendin'],['le rendez-vous','de afspraak'],['le portable','de mobiele telefoon'],['la glace','het ijsje'],['content(e)','tevreden'],['interdit(e)','verboden'],['nul(le)','waardeloos'],['donc','dus'],['maintenant','nu'],['vite','snel'],['peut-être','misschien'],['après','daarna, na'],['arrêter','ophouden, stoppen'],['j’en ai marre','ik ben het zat'],['présenter','voorstellen'],['écouter','luisteren'],['participer à','meedoen aan'],['trouver','vinden'],['gagner','winnen']]);
+const FF=mk('ff',[['la maison','het huis'],['la cuisine','de keuken'],['la chambre','de kamer'],['le salon','de woonkamer'],['la salle de bains','de badkamer'],['le lit','het bed'],['l’armoire (v)','de kast'],['la table','de tafel'],['la chaise','de stoel'],['la fenêtre','het raam'],['les loisirs (m mv)','de vrije tijd'],['le paysage','het landschap'],['car','want'],['je me lève','ik sta op'],['tôt','vroeg'],['dormir','slapen'],['travailler','werken'],['jouer à la console','gamen'],['vivre','leven'],['je vis','ik leef, ik woon']]);
+const FC=mk('fc',[['Tu as des frères et sœurs?','Heb jij broers en zussen?'],['Oui, j’ai une petite sœur de dix ans.','Ja, ik heb een zusje van tien.'],['Elle est comment?','Hoe is zij?'],['Elle est adorable. Mais, parfois elle est pénible.','Ze is schattig. Maar soms is ze lastig.'],['Qu’est-ce que vous aimez faire ensemble?','Wat doen jullie graag samen?'],['On aime regarder la télé.','We kijken graag tv.'],['Comment elle s’appelle?','Hoe heet zij?'],['Elle s’appelle Samira.','Zij heet Samira.'],['Tu as un animal domestique?','Heb jij een huisdier?'],['Oui, j’ai un chien et deux chats.','Ja, ik heb een hond en twee katten.'],['Mon chien s’appelle Brownie et il est très vieux.','Mijn hond heet Brownie en hij is erg oud.']]);
+const FG=mk('fg',[['Tu habites où?','Waar woon jij?'],['J’habite à Paris.','Ik woon in Parijs.'],['Tu habites dans une maison?','Woon jij in een huis?'],['Non, j’habite dans un appartement.','Nee, ik woon in een flat.'],['Comment tu trouves ta chambre?','Hoe vind jij jouw slaapkamer?'],['J’aime bien ma chambre, elle est grande.','Ik vind mijn slaapkamer leuk, hij is groot.'],['Il y a un lit et un bureau.','Er staat een bed en een bureau.'],['Tu es souvent dans ta chambre?','Ben jij vaak in jouw slaapkamer?'],['Oui, pour discuter avec mes amis.','Ja, om te kletsen met mijn vrienden.'],['Qu’est-ce que tu fais dans ta chambre?','Wat doe je in je kamer?'],['Je fais mes devoirs et j’écoute de la musique.','Ik maak huiswerk en ik luister naar muziek.']]);
+const FALL=[...FA,...FB,...FE,...FF,...FC,...FG,...FRW];
+const FRD=[['une ___ maison (beau)',['belle','beau','beaux','bel'],0,'la maison is vrouwelijk: beau → belle.'],['un ___ chien (vieux)',['vieux','vieille','vieil','vieilles'],0,'le chien is mannelijk enkelvoud: vieux.'],['une ___ vache (vieux)',['vieille','vieux','vieilles','vieil'],0,'la vache is vrouwelijk: vieille.'],['des ___ amis (nouveau)',['nouveaux','nouveau','nouvelles','nouvels'],0,'Mannelijk meervoud: nouveaux (met een -x).'],['des ___ glaces (bon)',['bonnes','bons','bonne','bon'],0,'la glace is vrouwelijk, meervoud: bonnes.'],['deux ___ chats (beau)',['beaux','beau','belles','beaus'],0,'Mannelijk meervoud: beaux (met een -x).'],['des ___ maisons (beau)',['belles','beaux','belle','beau'],0,'Vrouwelijk meervoud: belles.'],['une ___ idée (bon)',['bonne','bon','bonnes','bonn'],0,'Vrouwelijk: bon → bonne (dubbele n).'],['une ___ copine (nouveau)',['nouvelle','nouveau','nouvel','nouvelles'],0,'Vrouwelijk: nouvelle.'],['des chiens ___ (vieux)',['vieux','vieuxs','vieilles','vieille'],0,'vieux blijft in het mannelijk meervoud vieux.'],['Welke zin is goed?',['J’ai un grand frère.','J’ai un frère grand.','J’ai grand un frère.','J’ai un frère grande.'],0,'grand staat vóór het zelfstandig naamwoord, net als bon, beau, nouveau, petit en vieux.'],['Welke zin is goed?',['C’est une fille intelligente.','C’est une intelligente fille.','C’est une fille intelligent.','C’est un fille intelligente.'],0,'Meestal staat het bijvoeglijk naamwoord áchter het zelfstandig naamwoord, en hier vrouwelijk: intelligente.'],['Welke zin is goed?',['Il habite dans une belle maison.','Il habite dans une maison belle.','Il habite dans une beau maison.','Il habite dans un belle maison.'],0,'beau/belle staat vóór het zelfstandig naamwoord.'],['Wat is vrouwelijk van gentil?',['gentille','gentile','gentil','gentilles'],0,'gentil → gentille (dubbele l).'],['Wat is vrouwelijk van heureux?',['heureuse','heureuxe','heureuze','heureux'],0,'-eux wordt -euse.'],['Wat is vrouwelijk van actif?',['active','actife','activ','actifve'],0,'-if wordt -ive.']];
+const FRH=[['Je ___ la télé. (regarder)',['regarde','regardes','regardons','regardent'],0,'je → -e: je regarde.'],['Tu ___ de la musique. (écouter)',['écoutes','écoute','écoutez','écoutent'],0,'tu → -es: tu écoutes.'],['Il ___ à Paris. (habiter)',['habite','habites','habitent','habitons'],0,'il/elle → -e: il habite.'],['Nous ___ dans une maison. (habiter)',['habitons','habitez','habitent','habite'],0,'nous → -ons: nous habitons.'],['Vous ___ beaucoup. (travailler)',['travaillez','travaillons','travaillent','travailles'],0,'vous → -ez: vous travaillez.'],['Elles ___ le match. (gagner)',['gagnent','gagne','gagnes','gagnez'],0,'ils/elles → -ent: elles gagnent (de -ent spreek je niet uit).'],['On ___ la télé. (regarder)',['regarde','regardons','regardent','regardes'],0,'on → -e, net als il/elle: on regarde.'],['Tu ___ ta mère? (aider)',['aides','aide','aidez','aident'],0,'tu → -es: tu aides.'],['Ils ___ des cadeaux. (donner)',['donnent','donne','donnons','donnez'],0,'ils → -ent: ils donnent.'],['Nous ___ à la console. (jouer)',['jouons','jouez','jouent','joue'],0,'nous → -ons: nous jouons.'],['Comment vous ___ la maison? (trouver)',['trouvez','trouvons','trouvent','trouves'],0,'vous → -ez: vous trouvez.'],['Je ___ mon copain. (présenter)',['présente','présentes','présentent','présenter'],0,'je → -e: je présente.'],['Wat is de stam van habiter?',['habit','habite','habiter','hab'],0,'Haal -er weg: habit-. Daar komt de uitgang achter.'],['Paul est français. ___ habite à Paris.',['Il','Elle','Ils','On'],0,'Paul is één jongen → il.'],['La maison est belle. ___ est très grande.',['Elle','Il','Elles','Ils'],0,'la maison is vrouwelijk → elle (in het Nederlands: het).'],['Mes copines sont sympas. ___ aiment la musique.',['Elles','Ils','Elle','Il'],0,'Alleen meisjes/vrouwelijke woorden → elles.'],['Les chiens sont vieux. ___ dorment beaucoup.',['Ils','Elles','Il','On'],0,'les chiens is mannelijk meervoud → ils.'],['Welke uitgang hoort bij nous?',['-ons','-ez','-ent','-es'],0,'je -e, tu -es, il/elle/on -e, nous -ons, vous -ez, ils/elles -ent.']];
+const REDE=[['Was ist dein Lieblingsfach?','Wat is je favoriete vak?'],['Wann hast du Biologie?','Wanneer heb je biologie?'],['Ich habe Biologie am Dienstag und am Donnerstag.','Ik heb biologie op dinsdag en op donderdag.'],['Auf welche Schule gehst du?','Naar welke school ga je?'],['Ich gehe auf das Gymnasium.','Ik ga naar het atheneum.'],['Ich habe heute sechs Stunden.','Ik heb vandaag zes uur.'],['Wir wohnen in einem Einfamilienhaus / in einem Reihenhaus / auf einem Bauernhof.','We wonen in een vrijstaand huis / in een rijtjeshuis / op een boerderij.'],['Ich habe eine Katze / einen Hund.','Ik heb een kat / hond.']];
+const DUKL=[['Montag','maandag'],['Dienstag','dinsdag'],['Mittwoch','woensdag'],['Donnerstag','donderdag'],['Freitag','vrijdag'],['Samstag / Sonnabend','zaterdag'],['Sonntag','zondag'],['rot','rood'],['blau','blauw'],['grün','groen'],['gelb','geel'],['schwarz','zwart'],['weiß','wit'],['braun','bruin'],['grau','grijs'],['orange','oranje'],['lila','paars'],['rosa','roze'],['bunt','kleurrijk']];
+const DURA=[['der erste','de eerste'],['der zweite','de tweede'],['der dritte','de derde'],['der vierte','de vierde'],['der fünfte','de vijfde'],['der sechste','de zesde'],['der siebte','de zevende'],['der achte','de achtste'],['der neunte','de negende'],['der zehnte','de tiende'],['der elfte','de elfde'],['der zwölfte','de twaalfde'],['der zwanzigste','de twintigste'],['der einundzwanzigste','de eenentwintigste'],['der dreißigste','de dertigste'],['der hundertste','de honderdste']];
+const GSB=[['Regenten','Rijke burgers (vaak kooplieden) die de steden en gewesten bestuurden.'],['Stadhouder','Hoogste bestuurder/legeraanvoerder van een gewest, meestal een prins van Oranje; had de leiding over leger en vloot.'],['Raadspensionaris van Holland','Belangrijkste ambtenaar van het gewest Holland; leidde in de praktijk de politiek en de buitenlandse zaken.'],['Gewesten','De zeven provincies van de Republiek, die grotendeels zelf hun zaken regelden.'],['Staten-Generaal','Vergadering van afgevaardigden van alle gewesten; besliste over oorlog, vrede en buitenlandse zaken.'],['Gewestelijke Staten','Het bestuur van één gewest, met afgevaardigden van de steden en de adel.'],['Val van Antwerpen','In 1585 veroverden de Spanjaarden Antwerpen; veel kooplieden en vakmensen vluchtten naar het noorden, vooral naar Amsterdam.'],['Stapelmarkt','Goederen werden in Amsterdam opgeslagen en later met winst doorverkocht.'],['Moedernegotie','De graanhandel met het Oostzeegebied: de basis (“moeder”) van de Hollandse handel.'],['Handelskapitalisme','Kooplieden gebruiken geld (kapitaal) om handel te drijven, maken winst en investeren die weer.'],['Driehoekshandel','Handel tussen Europa, Afrika en Amerika: goederen, tot slaaf gemaakte mensen en plantageproducten zoals suiker.'],['VOC','Verenigde Oost-Indische Compagnie (1602): handelsbedrijf met het alleenrecht op de handel in Azië.'],['WIC','West-Indische Compagnie (1621): handel en kaapvaart in Afrika en Amerika, ook slavenhandel.'],['Handelsmonopolie','Het alleenrecht om in een gebied of in een product handel te drijven.'],['‘Gouden Eeuw’','De 17e eeuw: tijd van grote welvaart, macht en kunst in de Republiek. Tussen aanhalingstekens, want niet voor iedereen was het goud.'],['Plantageslavernij','Tot slaaf gemaakte mensen moesten dwangarbeid doen op plantages (suiker, koffie) in Amerika.'],['Migratie','Mensen die naar een ander gebied verhuizen; veel migranten trokken naar de Republiek.'],['Tolerantie','Verdraagzaamheid: mensen met een ander geloof of andere ideeën werden grotendeels met rust gelaten.'],['Hollands Realisme','Schilderstijl waarin het dagelijks leven zo echt mogelijk werd geschilderd.'],['Burgerlijke cultuur','Kunst en cultuur gemaakt voor en betaald door rijke burgers, niet door de kerk of de adel.'],['Portret','Schilderij van een persoon of een groep, zoals een schuttersstuk.'],['Rembrandt van Rijn','Beroemde schilder, meester van licht en donker; schilderde De Nachtwacht.'],['Jan Steen','Schilderde rommelige, grappige taferelen van gewone mensen thuis (“een huishouden van …”).'],['Johannes Vermeer','Schilder uit Delft van rustige binnenscènes met prachtig licht, zoals Meisje met de parel.'],['Rampjaar','1672: de Republiek werd aangevallen door Engeland, Frankrijk, Münster en Keulen. “Regering radeloos, volk redeloos, land reddeloos.”'],['Johan de Witt','Raadspensionaris van Holland; werd in 1672 door een woedende menigte vermoord.'],['Willem III','Prins van Oranje die in 1672 stadhouder werd en de vijand terugdreef; later ook koning van Engeland.']];
+const NLQ=[['Vertel in een paar zinnen waar Catch over gaat.','Roos (17) leert via de jongerenapp Catch Noah kennen. Ondertussen worden er in de stad meisjes vermoord.'],['Waarom zoekt Roos haar heil in de app?','Ze is introvert en thuis is er veel ruzie tussen haar ouders. Bij Noah kan ze haar hart luchten.'],['Wat doet Roos’ vader voor werk, en waarom is dat belangrijk?','Hij werkt bij de krant. Via hem hoort Roos dat de politie denkt dat de dader zijn slachtoffers via Catch benadert.'],['Wie is Julia, en wat is haar rol in het verhaal?','Laat Art het vertellen: Julia zit ook op de app.'],['Vanuit wie wordt het verhaal verteld?','Volgens recensies wisselt het af tussen Roos en de dader. Klopt dat? Wat doet dat met de spanning?'],['Wat dacht je in het begin van Noah? En nu het boek uit is?','Vraag door: welke momenten maakten je wantrouwig?'],['Wat was het spannendste moment van blz. 141–256?','Laat Art het stuk navertellen: wie, waar, wat gebeurt er?'],['Wie blijkt de dader te zijn? Had je dat verwacht?','Welke aanwijzingen zaten er al eerder in het boek?'],['Hoe loopt het af met Roos? Is het einde open of gesloten?','Gesloten = alles is opgelost. Open = je moet zelf bedenken hoe het verder gaat.'],['Wat betekent de titel “Catch”?','Het is de naam van de app, maar “catch” betekent ook vangen of vangst. Waarom past dat?'],['Wat is volgens jou de boodschap van het boek?','Denk aan online mensen leren kennen en afspreken.'],['Zou je het boek aanraden aan een klasgenoot? Waarom wel of niet?','Geef twee redenen.']];
+const DUG=[['Du ___ auf den Bus. (warten)',['wartest','warts','wartet','warte'],0,'Stam op -t: er komt een extra -e- bij: du wart-e-st.'],['Er ___ im Garten. (arbeiten)',['arbeitet','arbeit','arbeitt','arbeitest'],0,'Stam op -t: er arbeit-e-t.'],['Ihr ___ zu viel. (reden)',['redet','redt','redest','reden'],0,'Stam op -d: ihr red-e-t.'],['Du ___ nach Berlin. (reisen)',['reist','reisst','reisest','reisen'],0,'Stam op een s-klank: bij du alleen -t: du reist.'],['Du ___ sehr gut. (tanzen)',['tanzt','tanzst','tanzest','tanzen'],0,'Stam op een s-klank (z): du tanzt.'],['Das ___ fünf Euro. (kosten)',['kostet','kost','kostt','kosten'],0,'Stam op -t: es kost-e-t.'],['Ich habe lange ___. (warten)',['gewartet','gewartt','gewarten','wartet'],0,'Voltooid deelwoord zwak ww: ge- + stam + -t, en na -t komt -et: gewartet.'],['Wir haben viel ___. (arbeiten)',['gearbeitet','gearbeit','arbeitet','gearbeiten'],0,'ge-arbeit-et.'],['Er hat die ganze Nacht ___. (tanzen)',['getanzt','getanzet','tanzt','getanzen'],0,'ge-tanz-t.'],['Die Lampe ist kaputt. → ___ ist kaputt.',['Sie','Er','Es','Ihn'],0,'die Lampe is vrouwelijk → sie.'],['Der Tisch ist neu. → ___ ist neu.',['Er','Sie','Es','Ihm'],0,'der Tisch is mannelijk → er.'],['Das Buch ist spannend. → ___ ist spannend.',['Es','Er','Sie','Das'],0,'das Buch is onzijdig → es.'],['Ich sehe den Hund. → Ich sehe ___.',['ihn','er','sie','es'],0,'den Hund (4e naamval, mannelijk) → ihn.'],['___ Mädchen',['das','die','der','den'],0,'Woorden op -chen en -lein zijn altijd das.'],['___ Zeitung',['die','der','das','dem'],0,'Woorden op -ung, -heit, -keit zijn die.'],['___ Montag',['der','die','das','den'],0,'Dagen, maanden en seizoenen zijn der.'],['Das ist ___ Katze. (mijn)',['meine','mein','meinen','meiner'],0,'die Katze → meine.'],['Wo ist ___ Hund? (jouw)',['dein','deine','deinen','dich'],0,'der Hund (1e naamval) → dein.'],['Das ist ___ Buch. (haar)',['ihr','ihre','sein','seine'],0,'van haar = ihr; das Buch → ihr Buch.'],['___ Schule ist groß. (onze)',['Unsere','Unser','Unseren','Uns'],0,'die Schule → unsere.']];
+const FRF=[['Wat eten Fransen op 6 januari (l’Épiphanie)?',['la galette des rois','la bûche de Noël','des crêpes','des œufs en chocolat'],0,'In de galette zit een boontje (la fève). Wie het vindt is koning(in) en krijgt een kroon.'],['Wanneer is de Franse nationale feestdag?',['le 14 juillet','le 1er mai','le 11 novembre','le 25 décembre'],0,'Op 14 juli 1789 werd de Bastille bestormd. Er is een parade en vuurwerk.'],['Wat is la bûche de Noël?',['Een kersttaart in de vorm van een boomstam','Een kerstboom','Een kerstlied','Een kerstcadeau'],0,'Bûche = houtblok.'],['Wat eet je met la Chandeleur (2 februari)?',['des crêpes','une galette des rois','du fromage','une bûche'],0,'Je bakt pannenkoeken en probeert ze met een muntje in je hand om te gooien.'],['Wat geef je elkaar op 1 mei?',['un brin de muguet (lelietje-van-dalen)','een chocolade-ei','een rode roos','een kerstkaart'],0,'Het brengt geluk. 1 mei is ook la fête du Travail.'],['Wat doen kinderen op 1 april (le poisson d’avril)?',['Een papieren vis op iemands rug plakken','Eieren zoeken','Verkleden','Vuurwerk afsteken'],0,'Poisson = vis.'],['Wie brengt in Frankrijk met Pasen de chocolade-eieren?',['les cloches (de klokken)','le lapin de Pâques','le Père Noël','les rois mages'],0,'Volgens de traditie vliegen de kerkklokken naar Rome en laten ze op de terugweg eieren vallen.'],['Hoe zeg je “Fijne kerst”?',['Joyeux Noël','Bonne année','Bon anniversaire','Bonne nuit'],0,'Bonne année = gelukkig nieuwjaar.'],['Wat is le réveillon?',['Het feestmaal op kerstavond of oudejaarsavond','Een kerstboom','Een feestdag in mei','Een cadeau'],0,'Réveiller = wakker maken: je blijft laat op.']];
+
+const DECKS={
+ f2:{n:'Frans: Chapitre 2 alles (20 zwakste)',v:'fr',t:'f',c:FALL,lim:20,s:1,l:['Frans','Nederlands']},
+ fa:{n:'Frans: woorden A',v:'fr',t:'f',c:FA,s:1,l:['Frans','Nederlands']},
+ fa1:{n:'Frans: woorden A 1–10',v:'fr',t:'f',c:FA,o:0,e:10,l:['Frans','Nederlands']},
+ fa2:{n:'Frans: woorden A 11–20',v:'fr',t:'f',c:FA,o:10,e:20,l:['Frans','Nederlands']},
+ fb:{n:'Frans: woorden B',v:'fr',t:'f',c:FB,s:1,l:['Frans','Nederlands']},
+ fb1:{n:'Frans: woorden B 1–10',v:'fr',t:'f',c:FB,o:0,e:10,l:['Frans','Nederlands']},
+ fb2:{n:'Frans: woorden B 11–20',v:'fr',t:'f',c:FB,o:10,e:20,l:['Frans','Nederlands']},
+ fc:{n:'Frans: zinnen C (familie)',v:'fr',t:'f',c:FC,s:1,l:['Frans','Nederlands']},
+ frd:{n:'Frans: grammatica D (bijv. nw.)',v:'fr',t:'q',q:FRD,s:1},
+ fe:{n:'Frans: woorden E',v:'fr',t:'f',c:FE,s:1,l:['Frans','Nederlands']},
+ fe1:{n:'Frans: woorden E 1–10',v:'fr',t:'f',c:FE,o:0,e:10,l:['Frans','Nederlands']},
+ fe2:{n:'Frans: woorden E 11–20',v:'fr',t:'f',c:FE,o:10,e:20,l:['Frans','Nederlands']},
+ ff:{n:'Frans: woorden F',v:'fr',t:'f',c:FF,s:1,l:['Frans','Nederlands']},
+ ff1:{n:'Frans: woorden F 1–10',v:'fr',t:'f',c:FF,o:0,e:10,l:['Frans','Nederlands']},
+ ff2:{n:'Frans: woorden F 11–20',v:'fr',t:'f',c:FF,o:10,e:20,l:['Frans','Nederlands']},
+ fg:{n:'Frans: zinnen G (huis en kamer)',v:'fr',t:'f',c:FG,s:1,l:['Frans','Nederlands']},
+ fr:{n:'Frans: 18 woordjes hfd 1',v:'fr',t:'f',c:FRW,s:1,l:['Frans','Nederlands']},
+ fr1:{n:'Frans: woordjes hfd 1, 1–6',v:'fr',t:'f',c:FRW,o:0,e:6,l:['Frans','Nederlands']},
+ fr2:{n:'Frans: woordjes hfd 1, 7–12',v:'fr',t:'f',c:FRW,o:6,e:12,l:['Frans','Nederlands']},
+ fr3:{n:'Frans: woordjes hfd 1, 13–18',v:'fr',t:'f',c:FRW,o:12,e:18,l:['Frans','Nederlands']},
+ frh:{n:'Frans: grammatica H (werkwoorden op -er)',v:'fr',t:'q',q:FRH,s:1},
+ frf:{n:'Frans: feestdagen-quiz',v:'fr',t:'q',q:FRF,s:1},
+ rede:{n:'Duits: Redemittel',v:'du',t:'f',c:mk('re',REDE),s:1,l:['Duits','Nederlands'],rev:1},
+ dukl:{n:'Duits: dagen en kleuren',v:'du',t:'f',c:mk('dk',DUKL),s:1,l:['Duits','Nederlands']},
+ dura:{n:'Duits: rangtelwoorden',v:'du',t:'f',c:mk('dr',DURA),s:1,l:['Duits','Nederlands']},
+ dug:{n:'Duits: grammatica-oefening',v:'du',t:'q',q:DUG,s:1},
+ gsq:{n:'Geschiedenis: begrippenquiz',v:'gs',t:'g',s:1},
+ gsf:{n:'Geschiedenis: begrippen stampen',v:'gs',t:'f',c:mk('gb',GSB),s:1,l:['Begrip','Uitleg']},
+ nlq:{n:'Nederlands: vragen over Catch',v:'nl',t:'n',s:1}
+};
+
+const $=s=>document.getElementById(s);
+const pad=n=>String(n).padStart(2,'0');
+const key=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=k=>{const[a,b,c]=k.split('-').map(Number);return new Date(a,b-1,c)};
+const START='2026-12-15',END='2027-01-19';
+const DN=['zondag','maandag','dinsdag','woensdag','donderdag','vrijdag','zaterdag'];
+const MN=['januari','februari','maart','april','mei','juni','juli','augustus','september','oktober','november','december'];
+const nice=k=>{const d=parse(k);return DN[d.getDay()]+' '+d.getDate()+' '+MN[d.getMonth()]};
+const inR=k=>k>=START&&k<=END;
+const vak=k=>k>='2026-12-19'&&k<='2027-01-03';
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const CHECK='<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+
+/* opslag */
+const LK='art-planner-v1';
+let S={done:{},cards:{},t:0};
+try{const r=JSON.parse(localStorage.getItem(LK)||'null');if(r&&r.done)S=Object.assign(S,r)}catch(e){}
+let REF=null,tm=null,tmFb=null;
+function save(){S.t=Date.now();try{localStorage.setItem(LK,JSON.stringify(S))}catch(e){}
+ if(REF){clearTimeout(tm);tm=setTimeout(()=>{try{REF.set(JSON.parse(JSON.stringify(S))).catch(()=>{})}catch(e){}},1200)}
+ if(fbRef){clearTimeout(tmFb);tmFb=setTimeout(()=>{try{fbRef.set(JSON.parse(JSON.stringify(S))).catch(()=>{})}catch(e){}},800)}}
+
+const todayK=key(new Date());
+let sel=inR(todayK)?todayK:(todayK<START?START:END);
+
+const allTasks=()=>{const o=[];for(const k in P)P[k].forEach((t,i)=>o.push(k+'#'+i));return o};
+const dayDone=k=>(P[k]||[]).length>0&&P[k].every((t,i)=>S.done[k+'#'+i]);
+
+function header(){
+ const all=allTasks(),d=all.filter(x=>S.done[x]).length,p=Math.round(d/all.length*100);
+ $('pct').textContent=p+'%';$('pbar').style.width=p+'%';$('cnt').textContent=d+' van '+all.length+' taken';
+ const up=TESTS.filter(t=>t[0]>=todayK);
+ if(up.length){const k=up[0][0],n=Math.round((parse(k)-parse(todayK))/864e5),vs=up.filter(t=>t[0]===k).map(t=>V[t[1]].n).join(' + ');
+  $('next').innerHTML='<b>'+(n===0?'Vandaag':n===1?'Morgen':n+' dagen')+'</b><span>'+(n>1?'tot ':'')+vs+'</span>'}
+ else $('next').innerHTML='<b>Klaar!</b><span>Alle toetsen gehad</span>';
+ let open=0,first=null;
+ for(const k of Object.keys(P).sort()){if(k>=todayK)break;P[k].forEach((t,i)=>{if(!S.done[k+'#'+i]){open++;if(!first)first=k}})}
+ const b=$('open');
+ if(open){b.style.display='block';b.textContent='Nog '+open+(open===1?' taak':' taken')+' open van eerdere dagen. Tik om de eerste te zien.';b.onclick=()=>{sel=first;render();scrollDay()}}
+ else b.style.display='none';
+}
+
+function cal(){
+ $('legend').innerHTML=Object.values(V).map(v=>'<span><i style="background:'+v.c+'"></i>'+v.n+'</span>').join('');
+ let h=['ma','di','wo','do','vr','za','zo'].map(x=>'<div class="dn">'+x+'</div>').join('');
+ let d=parse('2026-12-14'),lastM=-1;const stop=parse('2027-01-24');
+ while(d<=stop){
+  const k=key(d);
+  if(d.getMonth()!==lastM&&d.getDay()===1){h+='<div class="mon">'+MN[d.getMonth()][0].toUpperCase()+MN[d.getMonth()].slice(1)+(d.getMonth()===0?' 2027':' 2026')+'</div>';lastM=d.getMonth()}
+  if(d.getDate()===1&&d.getDay()!==1){/* maandwissel midden in week: label op de dag zelf */}
+  const ts=TESTS.filter(t=>t[0]===k),ok=inR(k);
+  const cls=['d',!ok&&'off',ok&&vak(k)&&'vak',FREE[k]&&'free',k===todayK&&'today',k===sel&&'sel',dayDone(k)&&'done'].filter(Boolean).join(' ');
+  const dots=(P[k]||[]).map((t,i)=>'<i style="background:'+V[t[0]].c+'"></i>').join('');
+  const tb=ts.map(t=>'<span class="tb" style="background:'+V[t[1]].c+'">'+V[t[1]].n.slice(0,3).toUpperCase()+' toets</span>').join('');
+  h+='<button class="'+cls+'" data-k="'+k+'"'+(ok?'':' disabled tabindex="-1"')+' aria-label="'+nice(k)+'"><span class="n">'+(d.getDate()===1?'1 jan':d.getDate())+'</span>'+tb+'<span class="dots">'+dots+'</span>'+(dayDone(k)?'<svg class="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>':'')+'</button>';
+  d.setDate(d.getDate()+1);
+ }
+ $('cal').innerHTML=h;
+}
+
+function day(){
+ $('dtitle').textContent=nice(sel)[0].toUpperCase()+nice(sel).slice(1);
+ $('prev').disabled=sel<=START;$('nextd').disabled=sel>=END;
+ let h='';
+ const ts=TESTS.filter(t=>t[0]===sel);
+ ts.forEach(t=>h+='<div class="note" style="background:'+V[t[1]].c+'">Vandaag toets '+V[t[1]].n+'. Succes!</div>');
+ const nd=parse(sel);nd.setDate(nd.getDate()+1);const tm=TESTS.filter(t=>t[0]===key(nd));
+ if(tm.length)h+='<div class="note soft">Morgen toets: <b>'+tm.map(t=>V[t[1]].n).join(' en ')+'</b>. Vroeg naar bed!</div>';
+ if(FREE[sel])h+='<div class="note soft"><b>'+FREE[sel]+'</b> Geniet ervan, morgen ga je weer verder.</div>';
+ else if(vak(sel)&&(P[sel]||[]).length)h+='<div class="note soft">Kerstvakantie: korte sessie, daarna lekker vrij.</div>';
+ const T=P[sel]||[];
+ if(!T.length&&!FREE[sel])h+='<div class="note soft">Laatste toetsdag. Hierna ben je klaar met de toetsweek!</div>';
+ T.forEach((t,i)=>{const id=sel+'#'+i,v=V[t[0]],acts=t[4]?[].concat(t[4]):[];
+  h+='<div class="task'+(S.done[id]?' done':'')+'" style="--c:'+v.c+'"><button class="chk" data-id="'+id+'" aria-pressed="'+!!S.done[id]+'" aria-label="Afvinken: '+t[1].replace(/"/g,'')+'">'+CHECK+'</button><div><div class="meta"><span class="chip">'+v.n+'</span><span>± '+t[3]+' min</span></div><h3>'+t[1]+'</h3><p>'+t[2]+'</p>'+(acts.length?'<div class="acts">'+acts.map(a=>'<button class="act" data-deck="'+a+'">Oefen: '+DECKS[a].n.split(': ')[1]+'</button>').join('')+'</div>':'')+'</div></div>'});
+ if(T.length)h+='<p class="tot">Totaal ongeveer '+T.reduce((s,t)=>s+t[3],0)+' minuten.</p>';
+ $('dbody').innerHTML=h;
+}
+
+function extras(){
+ $('tests').innerHTML=TESTS.map(t=>'<div class="test" style="background:'+V[t[1]].c+'"><b>'+V[t[1]].n+'</b><span>'+nice(t[0])+'</span></div>').join('');
+ $('decks').innerHTML=Object.entries(DECKS).filter(([k,d])=>d.s).map(([k,d])=>'<button class="deck" style="--c:'+V[d.v].c+'" data-deck="'+k+'"><b>'+d.n+'</b><span>'+(d.t==='f'?'Flashcards, slim stampen':d.t==='n'?'Vragen met tips voor papa':'Quiz met uitleg')+'</span></button>').join('');
+}
+
+function render(){header();cal();day()}
+function scrollDay(){if(innerWidth<=900)document.querySelector('.day').scrollIntoView({behavior:'smooth',block:'start'})}
+
+document.addEventListener('click',e=>{
+ const c=e.target.closest('.d[data-k]');if(c&&!c.disabled){sel=c.dataset.k;render();scrollDay();return}
+ const k=e.target.closest('.chk');if(k){const id=k.dataset.id;if(S.done[id])delete S.done[id];else S.done[id]=1;save();render();return}
+ const a=e.target.closest('[data-deck]');if(a){openDeck(a.dataset.deck);return}
+});
+$('prev').onclick=()=>{const d=parse(sel);d.setDate(d.getDate()-1);sel=key(d);render()};
+$('nextd').onclick=()=>{const d=parse(sel);d.setDate(d.getDate()+1);sel=key(d);render()};
+
+/* oefenen */
+const ov=$('ov'),box=$('box');
+let G={};
+function shell(title,c,inner){box.style.setProperty('--c',c);box.innerHTML='<div class="bh"><h3 id="btitle">'+title+'</h3><button class="x" id="xx" aria-label="Sluiten">×</button></div>'+inner;$('xx').onclick=close}
+function close(){ov.classList.remove('on');render()}
+ov.addEventListener('click',e=>{if(e.target===ov)close()});
+document.addEventListener('keydown',e=>{if(!ov.classList.contains('on'))return;if(e.key==='Escape')close();
+ if(G.t==='f'){if(e.key===' '||e.key==='Enter'){e.preventDefault();if(!G.flip)flip()}else if(G.flip&&(e.key==='ArrowRight'||e.key==='j'))ans(1);else if(G.flip&&(e.key==='ArrowLeft'||e.key==='n'))ans(0)}});
+
+function openDeck(id){const d=DECKS[id];G={id,d,t:d.t};ov.classList.add('on');
+ if(d.t==='f'){G.dir=d.rev?1:0;startF()}else if(d.t==='q')startQ(shuf(d.q).map(mix));else if(d.t==='g')startQ(gsQs());else startN()}
+
+function startF(){const d=G.d,o=d.o||0,e=d.e||d.c.length;
+ let cards=shuf(d.c.slice(o,e).map(c=>({c,k:c[2]}))).sort((a,b)=>(S.cards[a.k]||0)-(S.cards[b.k]||0));
+ if(d.lim)cards=shuf(cards.slice(0,d.lim));
+ G.q=cards;
+ G.total=cards.length;G.first=0;G.miss=new Set();G.flip=false;drawF()}
+function drawF(){const d=G.d,c=V[d.v].c;
+ if(!G.q.length){shell(d.n,c,'<div class="end"><b>'+G.first+'/'+G.total+'</b><p>in één keer goed'+(G.miss.size?'. '+G.miss.size+(G.miss.size===1?' woord':' woorden')+' moest je herhalen.':'. Top!')+'</p></div><div class="row"><button class="big g" id="again">Nog een rondje</button></div>');$('again').onclick=startF;return}
+ const cur=G.q[0],q=G.dir?cur.c[1]:cur.c[0],a=G.dir?cur.c[0]:cur.c[1],done=G.total-new Set(G.q.map(x=>x.k)).size;
+ shell(d.n,c,'<div class="seg"><button id="d0" aria-pressed="'+!G.dir+'">'+d.l[0]+' → '+d.l[1]+'</button><button id="d1" aria-pressed="'+!!G.dir+'">'+d.l[1]+' → '+d.l[0]+'</button></div>'+
+ '<button class="fc" id="fc"><small>'+(G.dir?d.l[1]:d.l[0])+'</small><span class="q">'+q+'</span>'+(G.flip?'<span class="a">'+a+'</span>':'<small>Weet je het? Zeg het hardop en tik om te checken.</small>')+'</button>'+
+ (G.flip?'<div class="row"><button class="big n" id="no">Nog niet</button><button class="big y" id="yes">Wist ik</button></div>':'')+
+ '<div class="stat"><span>'+done+' van '+G.total+' klaar</span><span>Fout? Dan komt hij zo terug.</span></div><div class="mini"><i style="width:'+(done/G.total*100)+'%"></i></div>');
+ $('fc').onclick=()=>{if(!G.flip)flip()};
+ $('d0').onclick=()=>{G.dir=0;G.flip=false;drawF()};$('d1').onclick=()=>{G.dir=1;G.flip=false;drawF()};
+ if(G.flip){$('yes').onclick=()=>ans(1);$('no').onclick=()=>ans(0)}}
+function flip(){G.flip=true;drawF()}
+function ans(ok){const cur=G.q.shift();
+ if(ok){if(!G.miss.has(cur.k))G.first++;S.cards[cur.k]=Math.min(5,(S.cards[cur.k]||0)+1)}
+ else{G.miss.add(cur.k);S.cards[cur.k]=0;G.q.splice(Math.min(3,G.q.length),0,cur)}
+ save();G.flip=false;drawF()}
+
+function mix(x){const ord=shuf(x[1].map((o,i)=>i));return{q:x[0],o:ord.map(i=>x[1][i]),a:ord.indexOf(x[2]),w:x[3]}}
+function gsQs(){return shuf(GSB).slice(0,10).map(b=>{const others=shuf(GSB.filter(x=>x!==b)).slice(0,3).map(x=>x[0]);return mix([b[1],[b[0],...others],0,'<b>'+b[0]+'</b>: '+b[1]])})}
+function startQ(qs){G.qs=qs;G.i=0;G.sc=0;G.ans=null;drawQ()}
+function drawQ(){const d=G.d,c=V[d.v].c;
+ if(G.i>=G.qs.length){shell(d.n,c,'<div class="end"><b>'+G.sc+'/'+G.qs.length+'</b><p>'+(G.sc===G.qs.length?'Alles goed!':G.sc>=G.qs.length*.7?'Goed bezig, nog even oefenen.':'Lees de uitleg nog eens en probeer opnieuw.')+'</p></div><div class="row"><button class="big g" id="again">Opnieuw</button></div>');$('again').onclick=()=>openDeck(G.id);return}
+ const q=G.qs[G.i];
+ shell(d.n,c,(G.id==='gsq'?'<p class="info">Welk begrip hoort bij deze uitleg?</p>':'')+'<div class="qq">'+q.q+'</div>'+q.o.map((o,i)=>'<button class="opt'+(G.ans!==null?(i===q.a?' r':i===G.ans?' w':''):'')+'" data-o="'+i+'"'+(G.ans!==null?' disabled':'')+'>'+o+'</button>').join('')+
+ (G.ans!==null?'<div class="why">'+(G.ans===q.a?'<b>Goed!</b> ':'<b>Helaas.</b> ')+q.w+'</div><div class="row"><button class="big g" id="nx">Volgende</button></div>':'')+
+ '<div class="stat"><span>Vraag '+(G.i+1)+' van '+G.qs.length+'</span><span>'+G.sc+' goed</span></div><div class="mini"><i style="width:'+(G.i/G.qs.length*100)+'%"></i></div>');
+ box.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{if(G.ans!==null)return;G.ans=+b.dataset.o;if(G.ans===q.a)G.sc++;drawQ()});
+ if(G.ans!==null)$('nx').onclick=()=>{G.i++;G.ans=null;drawQ()}}
+
+function startN(){G.i=0;G.flip=false;drawN()}
+function drawN(){const d=G.d,c=V[d.v].c;
+ if(G.i>=NLQ.length){shell(d.n,c,'<div class="end"><b>Klaar</b><p>Alle vragen besproken.</p></div><div class="row"><button class="big g" id="again">Opnieuw</button></div>');$('again').onclick=startN;return}
+ const q=NLQ[G.i];
+ shell(d.n,c,(G.i===0?'<p class="info"><b>Waar gaat het over?</b> Roos (17) is verlegen en thuis maken haar ouders veel ruzie. Via de nieuwe jongerenapp Catch leert ze Noah kennen, die haar beter lijkt te begrijpen dan wie ook. Ondertussen worden er in de stad meisjes vermoord, en Roos’ vader, die bij de krant werkt, hoort dat de politie denkt dat de dader zijn slachtoffers via Catch zoekt. Kan Roos Noah vertrouwen? Het boek heeft 256 bladzijden, dus blz. 256 is het einde.</p>':'')+
+ '<button class="fc" id="fc"><small>Vraag '+(G.i+1)+' van '+NLQ.length+'</small><span class="q" style="font-size:clamp(20px,5vw,26px)">'+q[0]+'</span>'+(G.flip?'<span class="a" style="font-size:16px">'+q[1]+'</span>':'<small>Art antwoordt eerst. Tik daarna voor de tip.</small>')+'</button>'+
+ '<div class="row"><button class="big g" id="nx">'+(G.flip?'Volgende vraag':'Toon tip')+'</button></div>');
+ const go=()=>{if(G.flip){G.i++;G.flip=false}else G.flip=true;drawN()};$('fc').onclick=go;$('nx').onclick=go}
+
+extras();render();
+
+/* synchroniseren tussen apparaten (Firebase Realtime Database) */
+let fbRef=null;
+const FIREBASE_CONFIG = {
+  apiKey: "PLAK_HIER_JE_API_KEY",
+  authDomain: "PLAK_HIER.firebaseapp.com",
+  databaseURL: "https://PLAK_HIER-default-rtdb.firebaseio.com",
+  projectId: "PLAK_HIER",
+  storageBucket: "PLAK_HIER.appspot.com",
+  messagingSenderId: "PLAK_HIER",
+  appId: "PLAK_HIER"
+};
+const SYNC_KEY='art-planner-sync-code';
+function getSyncCode(){try{return localStorage.getItem(SYNC_KEY)||''}catch(e){return ''}}
+function setSyncCode(v){try{if(v)localStorage.setItem(SYNC_KEY,v);else localStorage.removeItem(SYNC_KEY)}catch(e){}}
+function fbReady(){return typeof FIREBASE_CONFIG.apiKey==='string' && FIREBASE_CONFIG.apiKey && !FIREBASE_CONFIG.apiKey.startsWith('PLAK_') && window.firebase}
+function updateSyncStatus(ok,err){
+  const el=document.getElementById('syncStatus'); if(!el) return;
+  const code=getSyncCode();
+  if(!FIREBASE_CONFIG.apiKey || FIREBASE_CONFIG.apiKey.startsWith('PLAK_')){
+    el.textContent='Synchroniseren: Firebase-config ontbreekt nog (lokaal werkt het wel op dit apparaat).';
+    return;
+  }
+  if(!code){ el.textContent='Synchroniseren staat uit. Tik op "Synchroniseren instellen" en kies op alle apparaten dezelfde code.'; return; }
+  if(err){ el.textContent='Synchroniseren: fout bij verbinden. Controleer je Firebase-config.'; return; }
+  el.textContent=ok?('Synchroniseren aan (code: '+code+'). Wijzigingen worden gedeeld.'):('Synchroniseren: verbinden... (code: '+code+')');
+}
+function applyRemote(r){
+  if(!r) return;
+  if((r.t||0)>(S.t||0)){
+    S={done:Object.assign({},r.done||{}),cards:Object.assign({},r.cards||{}),t:r.t||0};
+    try{localStorage.setItem(LK,JSON.stringify(S))}catch(e){}
+    render();
+  } else if((S.t||0)>(r.t||0) && fbRef){
+    try{fbRef.set(JSON.parse(JSON.stringify(S)))}catch(e){}
+  }
+}
+function connectSync(){
+  updateSyncStatus(false);
+  if(!fbReady()){updateSyncStatus(false);return}
+  try{
+    if(!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+    const code=getSyncCode();
+    if(!code){updateSyncStatus(false);return}
+    if(fbRef){try{fbRef.off()}catch(e){}}
+    fbRef=firebase.database().ref('planners/'+encodeURIComponent(code));
+    fbRef.on('value',snap=>{
+      const r=snap.val();
+      if(r) applyRemote(r);
+      else if(S.t) { try{fbRef.set(JSON.parse(JSON.stringify(S)))}catch(e){} }
+      updateSyncStatus(true);
+    }, err=>{ console.warn('sync error',err); updateSyncStatus(false,err); });
+  }catch(e){ console.warn('sync init error',e); updateSyncStatus(false,e); }
+}
+window.setupSync=function(){
+  const cur=getSyncCode();
+  const v=prompt('Kies een sync-code (dezelfde op al je apparaten). Voorbeeld: art-2027\nLaat leeg om synchroniseren uit te zetten.', cur);
+  if(v===null) return;
+  const code=v.trim().toLowerCase();
+  setSyncCode(code);
+  if(fbRef){try{fbRef.off()}catch(e){} fbRef=null;}
+  connectSync();
+  if(fbRef && S.t){ try{fbRef.set(JSON.parse(JSON.stringify(S)))}catch(e){} }
+};
+const syncBtn=document.getElementById('syncBtn');
+if(syncBtn) syncBtn.onclick=window.setupSync;
+connectSync();
+}
+</script>
+</body>
+</html>
