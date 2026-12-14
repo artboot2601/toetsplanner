@@ -418,7 +418,7 @@ extras();render();
 
 /* synchroniseren tussen apparaten (Firebase Realtime Database) */
 let fbRef=null;
-const FIREBASE_CONFIG = {
+const FIREBASE_CONFIG_DEFAULT = {
   apiKey: "PLAK_HIER_JE_API_KEY",
   authDomain: "PLAK_HIER.firebaseapp.com",
   databaseURL: "https://PLAK_HIER-default-rtdb.firebaseio.com",
@@ -428,9 +428,16 @@ const FIREBASE_CONFIG = {
   appId: "PLAK_HIER"
 };
 const SYNC_KEY='art-planner-sync-code';
+const FB_KEY='art-planner-firebase-config';
 function getSyncCode(){try{return localStorage.getItem(SYNC_KEY)||''}catch(e){return ''}}
 function setSyncCode(v){try{if(v)localStorage.setItem(SYNC_KEY,v);else localStorage.removeItem(SYNC_KEY)}catch(e){}}
-function fbReady(){return typeof FIREBASE_CONFIG.apiKey==='string' && FIREBASE_CONFIG.apiKey && !FIREBASE_CONFIG.apiKey.startsWith('PLAK_') && window.firebase}
+function loadFbConfig(){
+  try{const r=JSON.parse(localStorage.getItem(FB_KEY)||'null'); if(r&&r.apiKey) return Object.assign({},FIREBASE_CONFIG_DEFAULT,r)}catch(e){}
+  return Object.assign({},FIREBASE_CONFIG_DEFAULT);
+}
+let FIREBASE_CONFIG=loadFbConfig();
+function setFbConfig(obj){try{localStorage.setItem(FB_KEY,JSON.stringify(obj))}catch(e){} FIREBASE_CONFIG=Object.assign({},FIREBASE_CONFIG_DEFAULT,obj||{}); }
+function fbReady(){return typeof FIREBASE_CONFIG.apiKey==='string' && FIREBASE_CONFIG.apiKey && !FIREBASE_CONFIG.apiKey.startsWith('PLAK_') && window.firebase && FIREBASE_CONFIG.databaseURL && !FIREBASE_CONFIG.databaseURL.includes('PLAK_HIER')}
 function updateSyncStatus(ok,err){
   const el=document.getElementById('syncStatus'); if(!el) return;
   const code=getSyncCode();
@@ -470,6 +477,23 @@ function connectSync(){
   }catch(e){ console.warn('sync init error',e); updateSyncStatus(false,e); }
 }
 window.setupSync=function(){
+  if(!fbReady()){
+    const example='{"apiKey":"...","authDomain":"...","databaseURL":"https://...","projectId":"...","storageBucket":"...","messagingSenderId":"...","appId":"..."}';
+    const v=prompt('Plak hier je Firebase-config (JSON) vanuit Firebase Console.\n\nTip: Firebase Console > Projectinstellingen > Jouw apps > Config.\n\nLaat leeg om te annuleren.', '');
+    if(v===null || !v.trim()) return;
+    try{
+      let raw=v.trim();
+      // accepteer ook JS-object formaat van Firebase
+      raw=raw.replace(/^[^{]*/,'').replace(/;?\s*$/,'');
+      raw=raw.replace(/(\w+)\s*:/g,'"$1":').replace(/'/g,'"').replace(/,\s*}/g,'}');
+      const obj=JSON.parse(raw);
+      if(!obj.apiKey || !obj.databaseURL) throw new Error('missing');
+      setFbConfig(obj);
+    }catch(e){
+      alert('De Firebase-config was niet geldig. Kopieer de config uit Firebase en probeer opnieuw.');
+      return;
+    }
+  }
   const cur=getSyncCode();
   const v=prompt('Kies een sync-code (dezelfde op al je apparaten). Voorbeeld: art-2027\nLaat leeg om synchroniseren uit te zetten.', cur);
   if(v===null) return;
