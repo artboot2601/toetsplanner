@@ -438,6 +438,16 @@ function loadFbConfig(){
 let FIREBASE_CONFIG=loadFbConfig();
 function setFbConfig(obj){try{localStorage.setItem(FB_KEY,JSON.stringify(obj))}catch(e){} FIREBASE_CONFIG=Object.assign({},FIREBASE_CONFIG_DEFAULT,obj||{}); }
 function fbReady(){return typeof FIREBASE_CONFIG.apiKey==='string' && FIREBASE_CONFIG.apiKey && !FIREBASE_CONFIG.apiKey.startsWith('PLAK_') && window.firebase && FIREBASE_CONFIG.databaseURL && !FIREBASE_CONFIG.databaseURL.includes('PLAK_HIER')}
+function makeSyncCode(){return 'art-'+Math.random().toString(36).slice(2,8)+'-'+Math.random().toString(36).slice(2,8)}
+function syncLink(code){const u=new URL(location.href); u.hash='sync='+encodeURIComponent(code); u.search=''; return u.toString()}
+function pickSyncFromUrl(){
+  try{
+    const h=location.hash||'';
+    const m=h.match(/(?:^#|[?&])sync=([^&]+)/);
+    if(m){ const code=decodeURIComponent(m[1]).trim().toLowerCase(); if(code){ setSyncCode(code); history.replaceState(null,'',location.pathname+location.search); return code; } }
+  }catch(e){}
+  return '';
+}
 function updateSyncStatus(ok,err){
   const el=document.getElementById('syncStatus'); if(!el) return;
   const code=getSyncCode();
@@ -445,9 +455,15 @@ function updateSyncStatus(ok,err){
     el.textContent='Synchroniseren: Firebase-config ontbreekt nog (lokaal werkt het wel op dit apparaat).';
     return;
   }
-  if(!code){ el.textContent='Synchroniseren staat uit. Tik op "Synchroniseren instellen" en kies op alle apparaten dezelfde code.'; return; }
-  if(err){ el.textContent='Synchroniseren: fout bij verbinden. Controleer je Firebase-config.'; return; }
-  el.textContent=ok?('Synchroniseren aan (code: '+code+'). Wijzigingen worden gedeeld.'):('Synchroniseren: verbinden... (code: '+code+')');
+  if(!code){ el.textContent='Synchroniseren staat uit. Tik op "Synchroniseren instellen".'; return; }
+  if(err){ el.textContent='Synchroniseren: fout bij verbinden. Controleer internet/Firebase.'; return; }
+  if(ok){
+    el.innerHTML='Synchroniseren aan. <button id="copySyncLink" style="border:0;background:none;padding:0;color:inherit;text-decoration:underline;font:inherit;cursor:pointer">Kopieer deel-link</button>';
+    const b=document.getElementById('copySyncLink');
+    if(b) b.onclick=async()=>{const link=syncLink(code); try{await navigator.clipboard.writeText(link); b.textContent='Link gekopieerd!';}catch(e){prompt('Kopieer deze link en open hem op je andere apparaat:', link);} };
+    return;
+  }
+  el.textContent='Synchroniseren: verbinden...';
 }
 function applyRemote(r){
   if(!r) return;
@@ -478,24 +494,11 @@ function connectSync(){
 }
 window.setupSync=function(){
   if(!fbReady()){
-    const example='{"apiKey":"...","authDomain":"...","databaseURL":"https://...","projectId":"...","storageBucket":"...","messagingSenderId":"...","appId":"..."}';
-    const v=prompt('Plak hier je Firebase-config (JSON) vanuit Firebase Console.\n\nTip: Firebase Console > Projectinstellingen > Jouw apps > Config.\n\nLaat leeg om te annuleren.', '');
-    if(v===null || !v.trim()) return;
-    try{
-      let raw=v.trim();
-      // accepteer ook JS-object formaat van Firebase
-      raw=raw.replace(/^[^{]*/,'').replace(/;?\s*$/,'');
-      raw=raw.replace(/(\w+)\s*:/g,'"$1":').replace(/'/g,'"').replace(/,\s*}/g,'}');
-      const obj=JSON.parse(raw);
-      if(!obj.apiKey || !obj.databaseURL) throw new Error('missing');
-      setFbConfig(obj);
-    }catch(e){
-      alert('De Firebase-config was niet geldig. Kopieer de config uit Firebase en probeer opnieuw.');
-      return;
-    }
+    alert('Firebase-config ontbreekt. Open de nieuwste versie van de site.');
+    return;
   }
-  const cur=getSyncCode();
-  const v=prompt('Kies een sync-code (dezelfde op al je apparaten). Voorbeeld: art-2027\nLaat leeg om synchroniseren uit te zetten.', cur);
+  const cur=getSyncCode() || makeSyncCode();
+  const v=prompt('Synchronisatie-code (dezelfde op al je apparaten).\n\nTip: laat deze code staan en gebruik op je andere apparaat "Kopieer deel-link".\nLaat leeg om synchroniseren uit te zetten.', cur);
   if(v===null) return;
   const code=v.trim().toLowerCase();
   setSyncCode(code);
@@ -505,6 +508,8 @@ window.setupSync=function(){
 };
 const syncBtn=document.getElementById('syncBtn');
 if(syncBtn) syncBtn.onclick=window.setupSync;
+pickSyncFromUrl();
+if(!getSyncCode() && fbReady()) setSyncCode(makeSyncCode());
 connectSync();
 }
 </script>
