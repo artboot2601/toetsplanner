@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Art's toetsplanner</title>
-<meta name="claude:search" content="Interactieve studieplanner voor een toetsweek: een kalender van december tot januari waarin je op een dag tikt en ziet wat je die dag moet leren, per vak met afvinkbare taken. Met ingebouwde flashcards om woordjes slim te stampen en quizzen voor begrippen en grammatica. Werkt op laptop en telefoon, lijkt op een schoolagenda met huiswerkplanner.">
+<meta name="claude:search" content="Interactieve studieplanner voor een toetsweek: een kalender van december tot januari waarin je op een dag tikt en ziet wat je die dag moet leren, per vak met afvinkbare taken. Met ingebouwde flashcards om woordjes slim te stampen, een schrijfspel met levels (letters leggen, gaten invullen, typen, fouten verbeteren, dictee) en quizzen voor begrippen en grammatica. Werkt op laptop en telefoon, lijkt op een schoolagenda met huiswerkplanner.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -75,7 +75,7 @@ main{padding:22px 0 10px}
   <section class="cal" aria-label="Kalender">
    <div class="legend" id="legend"></div>
    <div class="wk" id="cal"></div>
-   <p style="font-size:13px;color:var(--mut);margin:12px 4px 2px">Gele vakjes = kerstvakantie (19 dec t/m 3 jan). Je vinkjes worden onthouden op dit apparaat. Zet synchroniseren aan (onderaan) om ze ook op je andere apparaten te zien.</p>
+   <p style="font-size:13px;color:var(--mut);margin:12px 4px 2px">Gele vakjes = kerstvakantie (19 dec t/m 3 jan). Je vinkjes worden onthouden op dit apparaat, en als je ingelogd bent ook op je andere apparaten.</p>
   </section>
 
 <style>
@@ -128,17 +128,60 @@ footer{padding:26px 0 40px;color:var(--mut);font-size:13px}
  <p>Dit zijn de toetsen. Het vak dat het eerst komt, heb je ook als eerste af.</p>
  <div class="tests" id="tests"></div>
 </div></section>
+<style>
+.steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:0 0 18px}
+.steps div{background:var(--card);border-radius:14px;padding:12px 10px;border-top:6px solid var(--s)}
+.steps b{display:block;font:900 26px/1 Archivo,sans-serif;color:var(--s)}
+.steps span{display:block;font-weight:700;font-size:14px;margin-top:4px}
+.steps small{display:block;color:var(--mut);font-size:13px;line-height:1.35;margin-top:2px}
+@media(max-width:700px){.steps{grid-template-columns:repeat(2,minmax(0,1fr))}.steps div:last-child{grid-column:1/-1}}
+.lists{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-top:12px}
+.lc{background:var(--card);border-radius:14px;padding:14px;border-left:6px solid var(--c);display:flex;flex-direction:column;gap:6px}
+.lc b{font-size:16px}
+.lc .mini{margin:0}
+.lc small{color:var(--mut);font-size:13px}
+.lc .r{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+.play{border:0;border-radius:10px;padding:9px 14px;min-height:44px;font-weight:800;background:var(--c);color:#fff}
+.del{border:2px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 12px;min-height:44px;font-weight:600;font-size:14px}
+.own{margin-top:18px;background:var(--card);border-radius:16px;padding:14px}
+.own summary{font-weight:700;cursor:pointer;min-height:32px}
+.own label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
+.own input,.own textarea{width:100%;font:16px/1.5 Inter,sans-serif;padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+.own textarea{min-height:170px}
+.act.w{background:var(--bg);color:var(--ink);border:2px solid var(--ink)}
+</style>
+<section class="band" id="schrijf"><div class="wrap">
+ <h2>Schrijfspel</h2>
+ <p id="wsub">Woorden zelf leren schrijven. Elk woord gaat door vijf levels. Fout? Dan mag je het eerst zelf verbeteren.</p>
+ <div class="steps">
+  <div style="--s:#e63946"><b>1</b><span>Letters leggen</span><small>Tik de letters in de goede volgorde.</small></div>
+  <div style="--s:#f26b0f"><b>2</b><span>Gaten vullen</span><small>Er missen letters. Typ het hele woord.</small></div>
+  <div style="--s:#e0a800"><b>3</b><span>Zelf schrijven</span><small>Je ziet alleen het Nederlands.</small></div>
+  <div style="--s:#2f6bff"><b>4</b><span>Fout verbeteren</span><small>Er zit een foutje in. Vind het.</small></div>
+  <div style="--s:#14a44d"><b>5</b><span>Dictee</span><small>Luister en schrijf het op.</small></div>
+ </div>
+ <div class="seg" id="wlang"></div>
+ <div class="lists" id="wlists"></div>
+ <details class="own" id="ownbox"><summary>Eigen woordenlijst toevoegen (bijvoorbeeld Engels)</summary>
+  <label for="oname">Naam van de lijst</label><input id="oname" placeholder="Unit 2 Study box" autocomplete="off">
+  <label>Taal</label><div class="seg" id="olang"></div>
+  <label for="otext">Woorden: één per regel, eerst de vreemde taal, dan = en het Nederlands</label>
+  <textarea id="otext" spellcheck="false" placeholder="the weather = het weer&#10;to borrow = lenen&#10;Where do you live? = Waar woon je?"></textarea>
+  <div class="r" style="display:flex;gap:10px;align-items:center;margin-top:10px"><button class="play" id="osave" style="--c:#161616;background:var(--ink);color:var(--bg)">Lijst opslaan</button><span id="omsg" style="font-size:14px;color:var(--mut)"></span></div>
+ </details>
+</div></section>
+
 <section class="band"><div class="wrap">
  <h2>Oefenen</h2>
  <p>Hier kun je altijd oefenen, ook als het niet op de planning staat. Woordjes die je nog niet kent komen vaker terug.</p>
  <div class="decks" id="decks"></div>
 </div></section>
 <footer><div class="wrap">
-  <div>Gemaakt op basis van de toetsplanning en studiewijzers van 2vwo. Bij twijfel geldt wat de docent of de studiewijzer zegt.</div>
-  <div style="margin-top:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-    <button id="syncBtn" style="border:2px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 12px;font-weight:600;min-height:40px">Synchroniseren instellen</button>
-    <span id="syncStatus" style="font-size:13px;color:var(--mut)">Synchroniseren staat uit (alleen op dit apparaat).</span>
-  </div>
+ <div>Gemaakt op basis van de toetsplanning en studiewijzers van 2vwo. Bij twijfel geldt wat de docent of de studiewijzer zegt.</div>
+ <div style="margin-top:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+  <button id="syncBtn" style="border:2px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 12px;font-weight:600;min-height:40px">Synchroniseren instellen</button>
+  <span id="syncStatus" style="font-size:13px;color:var(--mut)">Synchroniseren wordt geladen...</span>
+ </div>
 </div></footer>
 
 <style>
@@ -169,6 +212,38 @@ footer{padding:26px 0 40px;color:var(--mut);font-size:13px}
 .end{text-align:center;padding:16px 0}
 .end b{display:block;font:900 54px/1 Archivo,sans-serif}
 .info{font-size:15px;color:var(--mut);margin:0 0 12px}
+.wtop{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:700;font-size:15px;margin-bottom:8px}
+.combo{background:#ffd23f;color:#161616;border-radius:99px;padding:2px 10px}
+.lvl{display:flex;gap:5px;align-items:center;font-size:13px;color:var(--mut);font-weight:600;margin:10px 0 6px}
+.lvl i{width:20px;height:7px;border-radius:4px;background:var(--line)}.lvl i.on{background:var(--c)}
+.pr{display:flex;align-items:center;gap:10px;margin:4px 0 10px}
+.pr b{flex:1;font:800 clamp(22px,5.5vw,30px)/1.15 Archivo,sans-serif}
+.say{width:48px;height:48px;flex:none;border-radius:12px;border:2px solid var(--line);background:var(--bg);display:grid;place-items:center}
+.say svg{width:24px;height:24px}
+.tpl{font:800 clamp(24px,6.5vw,34px)/1.3 Archivo,sans-serif;letter-spacing:.14em;text-align:center;background:var(--card);border-radius:14px;padding:12px;margin-bottom:10px;overflow-wrap:anywhere}
+.tpl u{color:var(--c);text-decoration:none}
+.wi{width:100%;font:600 24px/1.3 Inter,sans-serif;padding:12px 14px;border-radius:14px;border:3px solid var(--line);background:var(--bg);color:var(--ink)}
+.wi:focus{outline:none;border-color:var(--c)}
+.keys{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.keys button{min-width:44px;height:44px;border-radius:10px;border:2px solid var(--line);background:var(--card);font-size:20px;font-weight:600}
+.built{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;min-height:58px;font:800 30px/1.4 Archivo,sans-serif;margin:6px 0}
+.built span{min-width:24px;border-bottom:4px solid var(--line);text-align:center}
+.built .f{border-color:var(--c)}.built .sp{border:0;min-width:12px}
+.tiles{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}
+.tile{min-width:50px;height:54px;padding:0 12px;border-radius:12px;border:0;background:var(--c);color:#fff;font:800 24px Archivo,sans-serif;box-shadow:0 4px 0 rgba(0,0,0,.25)}
+.tile.u{visibility:hidden}.tile.bad{background:#e63946;animation:sh .35s}.tile.h{outline:4px solid #ffd23f;outline-offset:2px}
+@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.mk{font:700 24px/1.5 Inter,sans-serif;letter-spacing:.04em;overflow-wrap:anywhere}
+.mk .e{color:#e63946;text-decoration:underline 3px;text-underline-offset:4px}.mk .x{color:#e63946;text-decoration:line-through 3px}.mk .m{color:#e63946;font-weight:900}.mk .g{background:#ffd23f;color:#161616;border-radius:4px}
+.fb{border-radius:12px;padding:10px 12px;margin-top:12px;font-weight:600}
+.fb.y{background:color-mix(in srgb,#14a44d 20%,var(--card))}.fb.n{background:color-mix(in srgb,#e63946 15%,var(--card))}.fb.b{background:color-mix(in srgb,#ffd23f 40%,var(--card))}
+.fb .mk{margin-top:4px}
+.wb{display:flex;gap:8px;margin-top:12px}.wb button{flex:1}
+.sm{border:2px solid var(--line);background:var(--bg);border-radius:14px;min-height:54px;font-weight:700;font-size:16px}
+.stars{display:flex;justify-content:center;gap:6px;margin:6px 0}.stars svg{width:46px;height:46px}
+.wl{text-align:left;margin-top:12px;font-size:16px}.wl div{padding:6px 0;border-bottom:1px solid var(--line)}
+.pop{animation:pop .45s}@keyframes pop{40%{transform:scale(1.18)}}
+
 </style>
 <div class="ov" id="ov" role="dialog" aria-modal="true" aria-labelledby="btitle"><div class="box" id="box"></div></div>
 
@@ -176,7 +251,7 @@ footer{padding:26px 0 40px;color:var(--mut);font-size:13px}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script>
 {
-const V={ak:{n:'Aardrijkskunde',c:'#0e9f6e'},fr:{n:'Frans',c:'#2f6bff'},bio:{n:'Biologie',c:'#6f9a12'},wis:{n:'Wiskunde',c:'#f26b0f'},du:{n:'Duits',c:'#e63946'},gs:{n:'Geschiedenis',c:'#9b5de5'},na:{n:'NaSC',c:'#0a9fd0'},nl:{n:'Nederlands',c:'#e0468f'}};
+const V={ak:{n:'Aardrijkskunde',c:'#0e9f6e'},fr:{n:'Frans',c:'#2f6bff'},bio:{n:'Biologie',c:'#6f9a12'},wis:{n:'Wiskunde',c:'#f26b0f'},du:{n:'Duits',c:'#e63946'},gs:{n:'Geschiedenis',c:'#9b5de5'},na:{n:'NaSC',c:'#0a9fd0'},nl:{n:'Nederlands',c:'#e0468f'},en:{n:'Engels',c:'#475569'}};
 const TESTS=[['2027-01-13','ak'],['2027-01-14','fr'],['2027-01-14','bio'],['2027-01-15','wis'],['2027-01-18','du'],['2027-01-18','gs'],['2027-01-19','na'],['2027-01-19','nl']];
 const FREE={'2026-12-24':'Kerstavond: vrij!','2026-12-25':'Eerste Kerstdag: vrij!','2026-12-26':'Tweede Kerstdag: vrij!','2026-12-31':'Oudejaarsdag: vrij!','2027-01-01':'Nieuwjaarsdag: vrij!'};
 
@@ -267,6 +342,7 @@ const DECKS={
 };
 
 const $=s=>document.getElementById(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
 const key=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const parse=k=>{const[a,b,c]=k.split('-').map(Number);return new Date(a,b-1,c)};
@@ -281,12 +357,12 @@ const CHECK='<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.
 
 /* opslag */
 const LK='art-planner-v1';
-let S={done:{},cards:{},t:0};
+let S={done:{},cards:{},sp:{},best:{},own:[],pts:0,t:0};
 try{const r=JSON.parse(localStorage.getItem(LK)||'null');if(r&&r.done)S=Object.assign(S,r)}catch(e){}
 let REF=null,tm=null,tmFb=null;
 function save(){S.t=Date.now();try{localStorage.setItem(LK,JSON.stringify(S))}catch(e){}
  if(REF){clearTimeout(tm);tm=setTimeout(()=>{try{REF.set(JSON.parse(JSON.stringify(S))).catch(()=>{})}catch(e){}},1200)}
- if(fbRef){clearTimeout(tmFb);tmFb=setTimeout(()=>{try{fbRef.set(JSON.parse(JSON.stringify(S))).catch(()=>{})}catch(e){}},800)}}
+ if(fbRef){clearTimeout(tmFb);tmFb=setTimeout(()=>{try{fbRef.set(JSON.parse(JSON.stringify(S))).catch(()=>{})}catch(e){}},600)}}
 
 const todayK=key(new Date());
 let sel=inR(todayK)?todayK:(todayK<START?START:END);
@@ -309,7 +385,7 @@ function header(){
 }
 
 function cal(){
- $('legend').innerHTML=Object.values(V).map(v=>'<span><i style="background:'+v.c+'"></i>'+v.n+'</span>').join('');
+ $('legend').innerHTML=Object.entries(V).filter(([k])=>k!=='en').map(([k,v])=>v).map(v=>'<span><i style="background:'+v.c+'"></i>'+v.n+'</span>').join('');
  let h=['ma','di','wo','do','vr','za','zo'].map(x=>'<div class="dn">'+x+'</div>').join('');
  let d=parse('2026-12-14'),lastM=-1;const stop=parse('2027-01-24');
  while(d<=stop){
@@ -339,7 +415,7 @@ function day(){
  const T=P[sel]||[];
  if(!T.length&&!FREE[sel])h+='<div class="note soft">Laatste toetsdag. Hierna ben je klaar met de toetsweek!</div>';
  T.forEach((t,i)=>{const id=sel+'#'+i,v=V[t[0]],acts=t[4]?[].concat(t[4]):[];
-  h+='<div class="task'+(S.done[id]?' done':'')+'" style="--c:'+v.c+'"><button class="chk" data-id="'+id+'" aria-pressed="'+!!S.done[id]+'" aria-label="Afvinken: '+t[1].replace(/"/g,'')+'">'+CHECK+'</button><div><div class="meta"><span class="chip">'+v.n+'</span><span>± '+t[3]+' min</span></div><h3>'+t[1]+'</h3><p>'+t[2]+'</p>'+(acts.length?'<div class="acts">'+acts.map(a=>'<button class="act" data-deck="'+a+'">Oefen: '+DECKS[a].n.split(': ')[1]+'</button>').join('')+'</div>':'')+'</div></div>'});
+  h+='<div class="task'+(S.done[id]?' done':'')+'" style="--c:'+v.c+'"><button class="chk" data-id="'+id+'" aria-pressed="'+!!S.done[id]+'" aria-label="Afvinken: '+t[1].replace(/"/g,'')+'">'+CHECK+'</button><div><div class="meta"><span class="chip">'+v.n+'</span><span>± '+t[3]+' min</span></div><h3>'+t[1]+'</h3><p>'+t[2]+'</p>'+(acts.length?'<div class="acts">'+acts.map(a=>'<button class="act" data-deck="'+a+'">Oefen: '+DECKS[a].n.split(': ')[1]+'</button>'+(canW(a)?'<button class="act w" data-play="'+a+'" aria-label="Schrijven: '+DECKS[a].n+'">Schrijf</button>':'')).join('')+'</div>':'')+'</div></div>'});
  if(T.length)h+='<p class="tot">Totaal ongeveer '+T.reduce((s,t)=>s+t[3],0)+' minuten.</p>';
  $('dbody').innerHTML=h;
 }
@@ -349,7 +425,7 @@ function extras(){
  $('decks').innerHTML=Object.entries(DECKS).filter(([k,d])=>d.s).map(([k,d])=>'<button class="deck" style="--c:'+V[d.v].c+'" data-deck="'+k+'"><b>'+d.n+'</b><span>'+(d.t==='f'?'Flashcards, slim stampen':d.t==='n'?'Vragen met tips voor papa':'Quiz met uitleg')+'</span></button>').join('');
 }
 
-function render(){header();cal();day()}
+function render(){header();cal();day();renderW()}
 function scrollDay(){if(innerWidth<=900)document.querySelector('.day').scrollIntoView({behavior:'smooth',block:'start'})}
 
 document.addEventListener('click',e=>{
@@ -379,12 +455,12 @@ function startF(){const d=G.d,o=d.o||0,e=d.e||d.c.length;
  G.total=cards.length;G.first=0;G.miss=new Set();G.flip=false;drawF()}
 function drawF(){const d=G.d,c=V[d.v].c;
  if(!G.q.length){shell(d.n,c,'<div class="end"><b>'+G.first+'/'+G.total+'</b><p>in één keer goed'+(G.miss.size?'. '+G.miss.size+(G.miss.size===1?' woord':' woorden')+' moest je herhalen.':'. Top!')+'</p></div><div class="row"><button class="big g" id="again">Nog een rondje</button></div>');$('again').onclick=startF;return}
- const cur=G.q[0],q=G.dir?cur.c[1]:cur.c[0],a=G.dir?cur.c[0]:cur.c[1],done=G.total-new Set(G.q.map(x=>x.k)).size;
+ const cur=G.q[0],q=esc(G.dir?cur.c[1]:cur.c[0]),a=esc(G.dir?cur.c[0]:cur.c[1]),done=G.total-new Set(G.q.map(x=>x.k)).size;
  shell(d.n,c,'<div class="seg"><button id="d0" aria-pressed="'+!G.dir+'">'+d.l[0]+' → '+d.l[1]+'</button><button id="d1" aria-pressed="'+!!G.dir+'">'+d.l[1]+' → '+d.l[0]+'</button></div>'+
- '<button class="fc" id="fc"><small>'+(G.dir?d.l[1]:d.l[0])+'</small><span class="q">'+q+'</span>'+(G.flip?'<span class="a">'+a+'</span>':'<small>Weet je het? Zeg het hardop en tik om te checken.</small>')+'</button>'+
+ (canW(G.id)?'<div class="seg"><button aria-pressed="true">Stampen</button><button id="tow" aria-pressed="false">Schrijven</button></div>':'')+'<button class="fc" id="fc"><small>'+(G.dir?d.l[1]:d.l[0])+'</small><span class="q">'+q+'</span>'+(G.flip?'<span class="a">'+a+'</span>':'<small>Weet je het? Zeg het hardop en tik om te checken.</small>')+'</button>'+
  (G.flip?'<div class="row"><button class="big n" id="no">Nog niet</button><button class="big y" id="yes">Wist ik</button></div>':'')+
  '<div class="stat"><span>'+done+' van '+G.total+' klaar</span><span>Fout? Dan komt hij zo terug.</span></div><div class="mini"><i style="width:'+(done/G.total*100)+'%"></i></div>');
- $('fc').onclick=()=>{if(!G.flip)flip()};
+ $('fc').onclick=()=>{if(!G.flip)flip()};if($('tow'))$('tow').onclick=()=>startW(G.id);
  $('d0').onclick=()=>{G.dir=0;G.flip=false;drawF()};$('d1').onclick=()=>{G.dir=1;G.flip=false;drawF()};
  if(G.flip){$('yes').onclick=()=>ans(1);$('no').onclick=()=>ans(0)}}
 function flip(){G.flip=true;drawF()}
@@ -414,7 +490,184 @@ function drawN(){const d=G.d,c=V[d.v].c;
  '<div class="row"><button class="big g" id="nx">'+(G.flip?'Volgende vraag':'Toon tip')+'</button></div>');
  const go=()=>{if(G.flip){G.i++;G.flip=false}else G.flip=true;drawN()};$('fc').onclick=go;$('nx').onclick=go}
 
-extras();render();
+/* ===== schrijfspel ===== */
+const LANGS={fr:{n:'Frans',k:'fr-FR',acc:['é','è','ê','ë','à','â','ç','î','ï','ô','û','ù','œ'],ok:['Super !','Parfait !','Bravo !','Très bien !','Excellent !']},de:{n:'Duits',k:'de-DE',acc:['ä','ö','ü','ß','Ä','Ö','Ü'],ok:['Super!','Prima!','Toll!','Sehr gut!','Klasse!']},en:{n:'Engels',k:'en-GB',acc:[],ok:['Great!','Well done!','Perfect!','Awesome!','Brilliant!']}};
+const BUILT={fr:['fr','fa','fb','fe','ff','fc','fg'],de:['rede','dukl','dura'],en:[]};
+const SPO={re6:['Wir wohnen in einem Einfamilienhaus.','We wonen in een vrijstaand huis.'],re7:['Ich habe einen Hund.','Ik heb een hond.']};
+const TYPES=['tiles','gaps','type','fix','dict'],TN=['Letters leggen','Gaten vullen','Zelf schrijven','Fout verbeteren','Dictee'];
+const SPK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
+const STAR=on=>'<svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z" fill="'+(on?'#ffd23f':'none')+'" stroke="'+(on?'#d9a800':'#999')+'" stroke-width="1.5"/></svg>';
+let wLang='fr',oLang='en',W=null,TTS=null,delArm=null;
+const langOf=v=>v==='du'?'de':v;
+const colOf=l=>V[l==='de'?'du':l].c;
+function canW(id){const d=DECKS[id];return !!d&&d.t==='f'&&['fr','du','en'].includes(d.v)}
+function syncOwn(){for(const k in DECKS)if(DECKS[k].own)delete DECKS[k];(S.own||[]).forEach(o=>{DECKS['own_'+o.id]={n:LANGS[o.lang].n+': '+esc(o.n),v:o.lang==='de'?'du':o.lang,t:'f',c:o.c,l:[LANGS[o.lang].n,'Nederlands'],own:1}})}
+const base=t=>t.replace(/\s*\([^)]*\)/g,'').split(' / ')[0].trim();
+function wCards(id){const d=DECKS[id],o=d.o||0,e=d.e||d.c.length;return d.c.slice(o,e).map(c=>{const x=SPO[c[2]];const t=x?x[0]:c[0];return{k:c[2],t,b:base(t),p:x?x[1]:c[1]}})}
+function langIds(l){return BUILT[l].concat((S.own||[]).filter(o=>o.lang===l).map(o=>'own_'+o.id))}
+function hardCards(l){const seen={},o=[];langIds(l).forEach(id=>wCards(id).forEach(c=>{if(!seen[c.k]&&S.sp[c.k]!==undefined&&S.sp[c.k]<=1){seen[c.k]=1;o.push(c)}}));return o}
+
+/* vergelijken */
+const nrm=x=>x.replace(/[’`´‘]/g,"'").replace(/\s+/g,' ').replace(/\s*([?!.,;:])/g,'$1').replace(/[?!.]+$/,'').trim();
+const noAcc=x=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ß/g,'ss').replace(/œ/g,'oe');
+function alts(t){const a=[t];if(/\(/.test(t)){a.push(t.replace(/\(([^)]*)\)/g,'$1'));a.push(t.replace(/\s*\([^)]*\)/g,''))}if(/ \/ /.test(t))t.split(' / ').forEach(x=>a.push(x));if(/, /.test(t)&&t.split(' ').length<=4)a.push(t.replace(/, /g,','));return a.map(nrm)}
+function lev(a,b){const m=a.length,n=b.length,D=[];for(let i=0;i<=m;i++){D[i]=[i];for(let j=1;j<=n;j++)D[i][j]=i?0:j}
+ for(let i=1;i<=m;i++)for(let j=1;j<=n;j++)D[i][j]=Math.min(D[i-1][j]+1,D[i][j-1]+1,D[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return D}
+function align(u,t,cs){const A=[...u],B=[...t],a=A.map(x=>cs?x:x.toLowerCase()),b=B.map(x=>cs?x:x.toLowerCase()),D=lev(a,b),ops=[];let i=a.length,j=b.length;
+ while(i>0||j>0){if(i>0&&j>0&&D[i][j]===D[i-1][j-1]+(a[i-1]===b[j-1]?0:1)){ops.push({o:a[i-1]===b[j-1]?'m':'s',a:A[i-1],b:B[j-1]});i--;j--}
+  else if(i>0&&D[i][j]===D[i-1][j]+1){ops.push({o:'d',a:A[i-1]});i--}else{ops.push({o:'i',b:B[j-1]});j--}}
+ return{ops:ops.reverse(),d:D[a.length][b.length]}}
+function judge(u,t,lang){const U=nrm(u),cs=lang==='de';if(!U)return{r:'empty'};const al=alts(t);
+ if(al.some(x=>cs?x===U:x.toLowerCase()===U.toLowerCase()))return{r:'ok'};
+ if(al.some(x=>x.toLowerCase()===U.toLowerCase()))return{r:'case',t:al.find(x=>x.toLowerCase()===U.toLowerCase())};
+ let best=al[0],bd=1e9;al.forEach(x=>{const d=align(U,x,cs).d;if(d<bd){bd=d;best=x}});
+ if(al.some(x=>noAcc(x).toLowerCase()===noAcc(U).toLowerCase()))return{r:'accent',t:best,d:bd};
+ return{r:'wrong',t:best,d:bd}}
+const ch=x=>x===' '?'&nbsp;':esc(x);
+function marksU(u,t,cs){return align(nrm(u),t,cs).ops.map(p=>p.o==='m'?ch(p.a):p.o==='s'?'<span class="e">'+ch(p.a)+'</span>':p.o==='d'?'<span class="x">'+ch(p.a)+'</span>':'<span class="m">‸</span>').join('')}
+function marksT(u,t,cs){return align(nrm(u),t,cs).ops.map(p=>p.o==='m'?ch(p.b):p.o==='d'?'':'<span class="g">'+ch(p.b)+'</span>').join('')}
+
+/* oefenvormen */
+const AUTO=/[ ?!.,]/,isL=x=>/\p{L}/u.test(x);
+function mutate(b,t,lang){const A=[...b],L=A.map((x,i)=>isL(x)?i:-1).filter(i=>i>=0);if(L.length<2)return null;
+ const fns=[
+  ()=>{const ac=L.filter(i=>noAcc(A[i])!==A[i]);if(!ac.length)return null;const i=ac[Math.floor(Math.random()*ac.length)],B=A.slice();B[i]=noAcc(A[i])[0];return B.join('')},
+  ()=>{if(/ie/.test(b))return b.replace('ie','ei');if(/ei/.test(b))return b.replace('ei','ie');return null},
+  ()=>{const c=L.filter(i=>L.includes(i+1)&&A[i]!==A[i+1]);if(!c.length)return null;const i=c[Math.floor(Math.random()*c.length)],B=A.slice();[B[i],B[i+1]]=[B[i+1],B[i]];return B.join('')},
+  ()=>{if(L.length<4)return null;const i=L[1+Math.floor(Math.random()*(L.length-1))],B=A.slice();B.splice(i,1);return B.join('')},
+  ()=>{const c=L.filter(i=>!/[aeiouy]/i.test(A[i]));if(!c.length)return null;const i=c[Math.floor(Math.random()*c.length)],B=A.slice();B.splice(i,0,A[i]);return B.join('')},
+  ()=>{const S2={a:'e',e:'a',o:'a',i:'e',u:'o'},c=L.filter(i=>S2[A[i]]);if(!c.length)return null;const i=c[Math.floor(Math.random()*c.length)],B=A.slice();B[i]=S2[A[i]];return B.join('')}];
+ for(let n=0;n<20;n++){const r=fns[Math.floor(Math.random()*fns.length)]();if(r&&judge(r,t,lang).r!=='ok'&&judge(r,t,lang).r!=='case')return r}return null}
+function gapTpl(b){const A=[...b],L=A.map((x,i)=>isL(x)?i:-1).filter(i=>i>=0),n=Math.max(1,Math.round(L.length*.35));
+ const pri=shuf(L.filter(i=>noAcc(A[i])!==A[i]||A[i]===A[i+1]||A[i]===A[i-1]||/[aeiouy]/i.test(A[i]))),rest=shuf(L.filter(i=>!pri.includes(i)));
+ const hide=new Set(pri.concat(rest).slice(0,n));return A.map((x,i)=>hide.has(i)?'<u>_</u>':x===' '?'&nbsp;&nbsp;':esc(x)).join('')}
+function mkTiles(b){const words=b.replace(/\s/g,'').length>16;
+ if(words)return{w:1,toks:b.split(' '),tl:shuf(b.split(' ').map((x,i)=>({c:x,u:0})))};
+ const cs=[...b].filter(x=>!AUTO.test(x)),dec=[];cs.forEach(x=>{const n=noAcc(x);if(n!==x&&dec.length<2&&!dec.includes(n[0]))dec.push(n[0])});
+ if(!dec.length&&cs.length>=3)dec.push('aeiourstnl'[Math.floor(Math.random()*10)]);
+ return{w:0,tl:shuf(cs.concat(dec).map(x=>({c:x,u:0})))}}
+function skipAuto(){if(W.tg.w)return;const B=[...W.it.b];while(W.pos<B.length&&AUTO.test(B[W.pos]))W.pos++}
+
+/* uitspraak */
+function canSay(){return ('speechSynthesis' in window)||!!TTS}
+function say(x,lang){x=x.replace(/\s*\([^)]*\)/g,'').replace(/ \/ /g,', ');
+ try{if('speechSynthesis' in window){const vs=speechSynthesis.getVoices(),v=vs.find(v=>v.lang.toLowerCase().replace('_','-').startsWith(lang));
+  if(v||!TTS){const u=new SpeechSynthesisUtterance(x);u.lang=LANGS[lang].k;if(v)u.voice=v;u.rate=.85;speechSynthesis.cancel();speechSynthesis.speak(u);return}}
+  if(TTS)TTS.speak(x,{language:lang,rate:.85}).catch(()=>{})}catch(e){}}
+try{if('speechSynthesis' in window)speechSynthesis.getVoices()}catch(e){}
+
+/* ronde */
+function startW(src){let cards,name,lang;
+ if(src.startsWith('hard_')){lang=src.slice(5);cards=hardCards(lang);name='Mijn lastige woorden ('+LANGS[lang].n+')'}
+ else{const d=DECKS[src];cards=wCards(src);name=d.n;lang=langOf(d.v)}
+ const pick=shuf(cards).sort((a,b)=>(S.sp[a.k]||0)-(S.sp[b.k]||0)).slice(0,10);
+ W={src,name,lang,c:colOf(lang),q:pick.map(x=>Object.assign({},x,{first:true,re:false})),tot:pick.length,ok1:0,pts:0,combo:0,maxc:0,bad:[]};
+ G={t:'w',id:src};ov.classList.add('on');nextW()}
+function nextW(){if(!W.q.length)return endW();const it=W.q[0],L=Math.min(4,S.sp[it.k]||0);
+ let ty=TYPES[L];if(ty==='dict'&&!canSay())ty='type';if(ty==='gaps'&&[...it.b].filter(isL).length<3)ty='type';
+ W.it=it;W.L=L;W.ty=ty;W.ph='ask';W.hint=0;W.miss=0;W.msg='';W.last='';W.pos=0;W.ht=-1;
+ if(ty==='tiles'){W.tg=mkTiles(it.b);skipAuto()}
+ if(ty==='gaps')W.tpl=gapTpl(it.b);
+ if(ty==='fix'){W.mut=mutate(it.b,it.t,W.lang);if(!W.mut)W.ty='type'}
+ drawW();if(W.ty==='dict')setTimeout(()=>say(it.b,W.lang),250)}
+function drawW(){const it=W.it,c=W.c,cs=W.lang==='de',done=W.dn||0,tot=done+W.q.length;
+ let h='<div class="wtop"><span>'+done+' / '+tot+'</span><span>'+(W.combo>=2?'<span class="combo pop">'+W.combo+' op rij!</span> ':'')+W.pts+' punten</span></div><div class="mini"><i style="width:'+(done/tot*100)+'%"></i></div>';
+ h+='<div class="lvl">'+[0,1,2,3,4].map(i=>'<i class="'+(i<=W.L?'on':'')+'"></i>').join('')+'<span>Level '+(W.L+1)+': '+TN[W.L]+'</span></div>';
+ const spk=canSay()?'<button class="say" id="say" aria-label="Luister">'+SPK+'</button>':'';
+ if(W.ty==='dict'&&W.ph==='ask')h+='<div class="pr"><b>Luister en schrijf</b>'+spk+'</div><p class="info">Betekenis: '+esc(it.p)+'</p>';
+ else h+='<div class="pr"><b>'+esc(it.p)+'</b>'+spk+'</div>';
+ if(W.ty==='tiles'&&W.ph!=='copy'){
+  const tg=W.tg;
+  if(tg.w)h+='<div class="built">'+tg.toks.map((x,i)=>'<span class="'+(i<W.pos?'f':'')+'" style="min-width:60px">'+(i<W.pos?esc(x):'')+'</span>').join('')+'</div>';
+  else h+='<div class="built">'+[...it.b].map((x,i)=>x===' '?'<span class="sp"></span>':'<span class="'+(i<W.pos?'f':'')+'">'+(i<W.pos?esc(x):'')+'</span>').join('')+'</div>';
+  if(W.ph==='ask')h+='<div class="tiles">'+tg.tl.map((t,i)=>'<button class="tile'+(t.u?' u':'')+(i===W.ht?' h':'')+'" data-t="'+i+'">'+esc(t.c)+'</button>').join('')+'</div>'+(W.miss?'<p class="info" style="text-align:center;margin-top:10px">'+W.miss+(W.miss===1?' foutje':' foutjes')+(W.miss>=3?' · de goede letter licht geel op':'')+'</p>':'');
+ }else{
+  if((W.ph==='ask'||W.ph==='retry')&&W.ty==='gaps')h+='<div class="tpl">'+W.tpl+'</div>';
+  if(W.ph==='ask'&&W.ty==='fix')h+='<p class="info">Hier zit een foutje in. Verbeter het woord.</p>';
+  if(W.ph==='copy')h+='<div class="fb n">Zo schrijf je het:<div class="mk">'+marksT(W.last,nrm(it.b),cs)+'</div><small>Geel = waar het misging. Typ het nu goed over.</small></div>';
+  if(W.ph!=='done'){
+   h+='<input class="wi" id="wi" lang="'+W.lang+'" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-label="Typ het woord">';
+   if(LANGS[W.lang].acc.length)h+='<div class="keys">'+LANGS[W.lang].acc.map(k=>'<button data-k2="'+k+'" tabindex="-1">'+k+'</button>').join('')+'</div>';
+   if(W.msg)h+=W.msg;
+   h+='<div class="wb">'+(W.ph!=='copy'?'<button class="sm" id="hint">Hint</button>':'')+'<button class="big g" id="chk" style="background:var(--c);color:#fff">Check</button></div>';
+  }}
+ if(W.ph==='done')h+=W.msg+'<div class="wb"><button class="big g" id="nx" style="background:var(--c);color:#fff">Volgende</button></div>';
+ const mode=W.src.startsWith('hard_')?'':'<div class="seg"><button id="tof" aria-pressed="false">Stampen</button><button aria-pressed="true">Schrijven</button></div>';
+ shell(esc(W.name).replace(/&amp;/g,'&'),c,mode+h);
+ if($('tof'))$('tof').onclick=()=>openDeck(W.src);
+ if($('say'))$('say').onclick=()=>{say(it.b,W.lang);const i=$('wi');if(i)i.focus()};
+ box.querySelectorAll('.tile').forEach(b=>b.onclick=()=>tap(+b.dataset.t,b));
+ box.querySelectorAll('[data-k2]').forEach(b=>{b.onmousedown=e=>e.preventDefault();b.onclick=()=>{const i=$('wi');const s=i.selectionStart??i.value.length,e2=i.selectionEnd??s;i.setRangeText(b.dataset.k2,s,e2,'end');i.focus()}});
+ const wi=$('wi');if(wi){if(W.ph==='ask'&&W.ty==='fix')wi.value=W.mut;else if(W.ph==='retry')wi.value=W.last;
+  wi.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();check()}};setTimeout(()=>{wi.focus();const n=wi.value.length;try{wi.setSelectionRange(n,n)}catch(e){}},30)}
+ if($('chk'))$('chk').onclick=check;
+ if($('hint'))$('hint').onclick=hint;
+ if($('nx')){$('nx').onclick=adv;setTimeout(()=>$('nx')&&$('nx').focus(),30)}}
+function tap(i,el){const tg=W.tg,t=tg.tl[i];if(t.u||W.ph!=='ask')return;
+ const need=tg.w?tg.toks[W.pos]:[...W.it.b][W.pos];
+ if(t.c===need){t.u=1;W.pos++;W.ht=-1;skipAuto();const end=tg.w?W.pos>=tg.toks.length:W.pos>=[...W.it.b].length;if(end)return win(W.miss===0,0);drawW()}
+ else{W.miss++;W.combo=0;if(W.miss>=3)W.ht=tg.tl.findIndex(x=>!x.u&&x.c===need);drawW();const b=box.querySelector('[data-t="'+i+'"]');if(b){b.classList.add('bad')}}}
+function hint(){const i=$('wi'),b=[...nrm(W.it.b)],cs=W.lang==='de';let u=[...nrm(i.value)],k=0;
+ while(k<u.length&&k<b.length&&(cs?u[k]===b[k]:u[k].toLowerCase()===b[k].toLowerCase()))k++;
+ i.value=b.slice(0,Math.min(b.length,k+1)).join('');W.hint++;i.focus()}
+function win(clean,retry){const it=W.it;W.ph='done';
+ let p;if(W.ty==='copy'||retry===2)p=1;else if(retry)p=4;else if(clean&&!W.hint)p=10+5*Math.min(W.combo,4);else p=5;
+ if(clean&&!W.hint&&!retry){W.combo++;W.maxc=Math.max(W.maxc,W.combo);S.sp[it.k]=Math.min(5,(S.sp[it.k]||0)+1);if(it.first)W.ok1++}else{W.combo=0;if(S.sp[it.k]===undefined)S.sp[it.k]=0}
+ W.pts+=p;save();
+ const ok=LANGS[W.lang].ok,msg=retry===2?'Goed overgeschreven!':retry?'Goed verbeterd!':ok[Math.floor(Math.random()*ok.length)];
+ W.msg='<div class="fb y"><b>'+msg+'</b> +'+p+'<div class="mk">'+esc(it.t)+'</div>'+(W.hint&&!retry?'<small>Met hint: level blijft gelijk.</small>':'')+(!clean&&W.ty==='tiles'?'<small>Met foutjes: volgende keer nog een keer letters leggen.</small>':'')+'</div>';
+ drawW()}
+function check(){const i=$('wi'),u=i.value,it=W.it,cs=W.lang==='de';
+ if(W.ph==='copy'){const j=judge(u,it.b,W.lang);if(j.r==='ok')return win(false,2);W.msg='<div class="fb n">Nog niet helemaal:<div class="mk">'+marksU(u,nrm(it.b),cs)+'</div></div>';drawW();return}
+ const j=judge(u,it.t,W.lang);if(j.r==='empty')return;
+ if(j.r==='ok')return win(true,W.ph==='retry'?1:0);
+ W.combo=0;it.first=false;
+ if(W.ph==='ask'){W.ph='retry';W.last=u;
+  const why=j.r==='case'?'Bijna! Let op de hoofdletter.':j.r==='accent'?'Bijna! Kijk goed naar de accenten.':j.d<=2?'Bijna! Er '+(j.d===1?'zit 1 foutje':'zitten 2 foutjes')+' in. Verbeter '+(j.d===1?'het':'ze')+'.':'Dat klopt nog niet. Probeer het nog een keer.';
+  W.msg='<div class="fb b"><b>'+why+'</b>'+(j.r!=='wrong'||j.d<=3?'<div class="mk">'+marksU(u,j.t,cs)+'</div><small>Rood = hier zit het foutje. ‸ = hier mist iets.</small>':'')+'</div>';
+  drawW();return}
+ W.ph='copy';W.last=u;S.sp[it.k]=Math.max(0,(S.sp[it.k]||0)-1);save();
+ if(!W.bad.includes(it.k))W.bad.push(it.k);
+ if(!it.re){it.re=true;W.q.push(Object.assign({},it,{first:false,re:true}))}
+ W.msg='';drawW()}
+function endW(){W.ph='end';const r=W.tot?W.ok1/W.tot:0,st=r>=.9?3:r>=.7?2:r>=.4?1:0,rec=W.pts>(S.best[W.src]||0);
+ S.pts=(S.pts||0)+W.pts;if(rec)S.best[W.src]=W.pts;save();
+ const all={};langIds(W.lang).forEach(id=>wCards(id).forEach(c=>all[c.k]=c));
+ const bad=W.bad.map(k=>all[k]).filter(Boolean);
+ shell(esc(W.name).replace(/&amp;/g,'&'),W.c,'<div class="end"><div class="stars">'+[0,1,2].map(i=>STAR(i<st)).join('')+'</div><b>'+W.pts+'</b><p>punten'+(rec?' · nieuw record!':'')+(W.maxc>=3?' · '+W.maxc+' goed op rij':'')+'</p><p>'+W.ok1+' van de '+W.tot+' woorden in één keer goed.</p></div>'+
+ (bad.length?'<div class="wl"><b>Deze waren nog lastig:</b>'+bad.map(c=>'<div>'+esc(c.p)+' → <b>'+esc(c.t)+'</b></div>').join('')+'</div>':'')+
+ '<div class="row"><button class="big g" id="again">Nog een ronde</button></div>');
+ $('again').onclick=()=>startW(W.src)}
+document.addEventListener('keydown',e=>{if(G.t==='w'&&W&&W.ph==='done'&&e.key==='Enter'&&ov.classList.contains('on')&&document.activeElement&&document.activeElement.id!=='nx'){e.preventDefault();adv()}});
+function adv(){W.q.shift();W.dn=(W.dn||0)+1;nextW()}
+
+/* overzicht */
+function renderW(){
+ $('wlang').innerHTML=Object.entries(LANGS).map(([k,l])=>'<button data-wl="'+k+'" aria-pressed="'+(k===wLang)+'">'+l.n+'</button>').join('');
+ $('olang').innerHTML=Object.entries(LANGS).map(([k,l])=>'<button data-ol="'+k+'" aria-pressed="'+(k===oLang)+'">'+l.n+'</button>').join('');
+ const ids=langIds(wLang),c=colOf(wLang);
+ let h=ids.map(id=>{const d=DECKS[id],cs=wCards(id),kn=cs.filter(x=>(S.sp[x.k]||0)>=3).length,st=cs.filter(x=>S.sp[x.k]!==undefined).length;
+  return '<div class="lc" style="--c:'+c+'"><b>'+d.n.split(': ').slice(1).join(': ')+'</b><div class="mini"><i style="width:'+(kn/cs.length*100)+'%"></i></div><small>'+kn+' van '+cs.length+' kun je al schrijven'+(S.best[id]?' · record '+S.best[id]+' punten':st?'':' · nog niet geoefend')+'</small><div class="r"><button class="play" data-play="'+id+'">Speel</button>'+(d.own?'<button class="del" data-del="'+id+'">'+(delArm===id?'Zeker? Tik nog een keer':'Verwijder')+'</button>':'')+'</div></div>'}).join('');
+ const hc=hardCards(wLang);
+ if(hc.length>=3)h='<div class="lc" style="--c:#e63946"><b>Mijn lastige woorden</b><small>'+hc.length+' woorden die je nog vaak fout schrijft. Oefen ze extra.</small><div class="r"><button class="play" data-play="hard_'+wLang+'">Speel</button></div></div>'+h;
+ if(!ids.length)h='<div class="lc" style="--c:'+c+'"><b>Nog geen '+LANGS[wLang].n.toLowerCase()+'e woorden</b><small>Voeg hieronder een eigen lijst toe, bijvoorbeeld de woorden uit je Study box.</small></div>';
+ $('wlists').innerHTML=h;
+ $('wsub').textContent='Woorden zelf leren schrijven. Elk woord gaat door vijf levels. Fout? Dan mag je het eerst zelf verbeteren.'+(S.pts?' Je hebt al '+S.pts+' punten verdiend.':'');
+}
+document.addEventListener('click',e=>{
+ const p=e.target.closest('[data-play]');if(p){e.stopPropagation();startW(p.dataset.play);return}
+ const l=e.target.closest('[data-wl]');if(l){wLang=l.dataset.wl;renderW();return}
+ const o=e.target.closest('[data-ol]');if(o){oLang=o.dataset.ol;renderW();return}
+ const d=e.target.closest('[data-del]');if(d){const id=d.dataset.del;if(delArm!==id){delArm=id;renderW();return}
+  S.own=S.own.filter(x=>'own_'+x.id!==id);delArm=null;syncOwn();save();extras();renderW();return}
+},true);
+$('osave').onclick=()=>{const n=$('oname').value.trim()||'Mijn lijst',lines=$('otext').value.split(/\n/),id=Date.now().toString(36),c=[];
+ lines.forEach(x=>{x=x.trim();if(!x)return;const m=x.match(/^(.+?)\s*(?:=|\t|;|\s-\s)\s*(.+)$/);if(m)c.push([m[1].trim(),m[2].trim(),'o'+id+'_'+c.length])});
+ if(!c.length){$('omsg').textContent='Geen woorden gevonden. Zet = tussen het woord en de vertaling.';return}
+ S.own=(S.own||[]).concat([{id,n,lang:oLang,c}]);syncOwn();save();$('otext').value='';$('oname').value='';$('omsg').textContent=c.length+' woorden opgeslagen.';wLang=oLang;extras();renderW()};
+(async()=>{try{if(!window.claude||!claude.use)return;const t=await claude.use('tts');if(t){TTS=t;renderW()}}catch(e){}})();
+
+syncOwn();extras();render();
 
 /* synchroniseren tussen apparaten (Firebase Realtime Database) */
 let fbRef=null;
@@ -428,88 +681,73 @@ const FIREBASE_CONFIG_DEFAULT = {
   appId: "1:977081361265:web:c894e5565a4f2d0a7a8cd0"
 };
 const SYNC_KEY='art-planner-sync-code';
-const FB_KEY='art-planner-firebase-config';
 function getSyncCode(){try{return localStorage.getItem(SYNC_KEY)||''}catch(e){return ''}}
 function setSyncCode(v){try{if(v)localStorage.setItem(SYNC_KEY,v);else localStorage.removeItem(SYNC_KEY)}catch(e){}}
-function loadFbConfig(){
-  try{const r=JSON.parse(localStorage.getItem(FB_KEY)||'null'); if(r&&r.apiKey) return Object.assign({},FIREBASE_CONFIG_DEFAULT,r)}catch(e){}
-  return Object.assign({},FIREBASE_CONFIG_DEFAULT);
-}
-let FIREBASE_CONFIG=loadFbConfig();
-function setFbConfig(obj){try{localStorage.setItem(FB_KEY,JSON.stringify(obj))}catch(e){} FIREBASE_CONFIG=Object.assign({},FIREBASE_CONFIG_DEFAULT,obj||{}); }
-function fbReady(){return typeof FIREBASE_CONFIG.apiKey==='string' && FIREBASE_CONFIG.apiKey && !FIREBASE_CONFIG.apiKey.startsWith('PLAK_') && window.firebase && FIREBASE_CONFIG.databaseURL && !FIREBASE_CONFIG.databaseURL.includes('PLAK_HIER')}
 function makeSyncCode(){return 'art-'+Math.random().toString(36).slice(2,8)+'-'+Math.random().toString(36).slice(2,8)}
 function syncLink(code){const u=new URL(location.href); u.hash='sync='+encodeURIComponent(code); u.search=''; return u.toString()}
 function pickSyncFromUrl(){
   try{
-    const h=location.hash||'';
-    const m=h.match(/(?:^#|[?&])sync=([^&]+)/);
-    if(m){ const code=decodeURIComponent(m[1]).trim().toLowerCase(); if(code){ setSyncCode(code); history.replaceState(null,'',location.pathname+location.search); return code; } }
+    const m=(location.hash||'').match(/(?:^#|[?&])sync=([^&]+)/);
+    if(m){const code=decodeURIComponent(m[1]).trim().toLowerCase();
+      if(code){setSyncCode(code);history.replaceState(null,'',location.pathname+location.search);return code;}}
   }catch(e){}
   return '';
 }
 function updateSyncStatus(ok,err){
-  const el=document.getElementById('syncStatus'); if(!el) return;
+  const el=document.getElementById('syncStatus'); if(!el)return;
   const code=getSyncCode();
-  if(!FIREBASE_CONFIG.apiKey || FIREBASE_CONFIG.apiKey.startsWith('PLAK_')){
-    el.textContent='Synchroniseren: Firebase-config ontbreekt nog (lokaal werkt het wel op dit apparaat).';
-    return;
-  }
-  if(!code){ el.textContent='Synchroniseren staat uit. Tik op "Synchroniseren instellen".'; return; }
-  if(err){ el.textContent='Synchroniseren: fout bij verbinden. Controleer internet/Firebase.'; return; }
+  if(err){el.textContent='Synchroniseren: fout bij verbinden. Controleer internet.';return;}
+  if(!code){el.textContent='Synchroniseren staat uit. Tik op "Synchroniseren instellen".';return;}
   if(ok){
     el.innerHTML='Synchroniseren aan. <button id="copySyncLink" style="border:0;background:none;padding:0;color:inherit;text-decoration:underline;font:inherit;cursor:pointer">Kopieer deel-link</button>';
     const b=document.getElementById('copySyncLink');
-    if(b) b.onclick=async()=>{const link=syncLink(code); try{await navigator.clipboard.writeText(link); b.textContent='Link gekopieerd!';}catch(e){prompt('Kopieer deze link en open hem op je andere apparaat:', link);} };
+    if(b)b.onclick=async()=>{const link=syncLink(code);
+      try{await navigator.clipboard.writeText(link);b.textContent='Link gekopieerd!';}
+      catch(e){prompt('Kopieer deze link en open hem op je andere apparaat:',link);}};
     return;
   }
   el.textContent='Synchroniseren: verbinden...';
 }
 function applyRemote(r){
-  if(!r) return;
+  if(!r)return;
   if((r.t||0)>(S.t||0)){
-    S={done:Object.assign({},r.done||{}),cards:Object.assign({},r.cards||{}),t:r.t||0};
-    try{localStorage.setItem(LK,JSON.stringify(S))}catch(e){}
-    render();
+    S=Object.assign({done:{},cards:{},sp:{},best:{},own:[],pts:0,t:0},JSON.parse(JSON.stringify(r)));
+    syncOwn();try{localStorage.setItem(LK,JSON.stringify(S))}catch(e){}
+    extras();render();
   } else if((S.t||0)>(r.t||0) && fbRef){
-    try{fbRef.set(JSON.parse(JSON.stringify(S)))}catch(e){}
+    try{fbRef.set(JSON.parse(JSON.stringify(S))).catch(()=>{})}catch(e){}
   }
 }
 function connectSync(){
   updateSyncStatus(false);
-  if(!fbReady()){updateSyncStatus(false);return}
+  if(!window.firebase || !FIREBASE_CONFIG_DEFAULT.apiKey){updateSyncStatus(false,true);return;}
   try{
-    if(!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+    if(!firebase.apps.length)firebase.initializeApp(FIREBASE_CONFIG_DEFAULT);
     const code=getSyncCode();
-    if(!code){updateSyncStatus(false);return}
+    if(!code){updateSyncStatus(false);return;}
     if(fbRef){try{fbRef.off()}catch(e){}}
     fbRef=firebase.database().ref('planners/'+encodeURIComponent(code));
     fbRef.on('value',snap=>{
       const r=snap.val();
-      if(r) applyRemote(r);
-      else if(S.t) { try{fbRef.set(JSON.parse(JSON.stringify(S)))}catch(e){} }
+      if(r)applyRemote(r);
+      else if(S.t){try{fbRef.set(JSON.parse(JSON.stringify(S))).catch(()=>{})}catch(e){}}
       updateSyncStatus(true);
-    }, err=>{ console.warn('sync error',err); updateSyncStatus(false,err); });
-  }catch(e){ console.warn('sync init error',e); updateSyncStatus(false,e); }
+    },err=>{console.warn('sync error',err);updateSyncStatus(false,err);});
+  }catch(e){console.warn('sync init error',e);updateSyncStatus(false,e);}
 }
 window.setupSync=function(){
-  if(!fbReady()){
-    alert('Firebase-config ontbreekt. Open de nieuwste versie van de site.');
-    return;
-  }
-  const cur=getSyncCode() || makeSyncCode();
-  const v=prompt('Synchronisatie-code (dezelfde op al je apparaten).\n\nTip: laat deze code staan en gebruik op je andere apparaat "Kopieer deel-link".\nLaat leeg om synchroniseren uit te zetten.', cur);
-  if(v===null) return;
-  const code=v.trim().toLowerCase();
-  setSyncCode(code);
-  if(fbRef){try{fbRef.off()}catch(e){} fbRef=null;}
+  const cur=getSyncCode()||makeSyncCode();
+  const v=prompt('Synchronisatie-code (dezelfde op al je apparaten).\n\nTip: laat deze code staan en gebruik op je andere apparaat "Kopieer deel-link".\nLaat leeg om synchroniseren uit te zetten.',cur);
+  if(v===null)return;
+  setSyncCode(v.trim().toLowerCase());
+  if(fbRef){try{fbRef.off()}catch(e){}fbRef=null;}
   connectSync();
-  if(fbRef && S.t){ try{fbRef.set(JSON.parse(JSON.stringify(S)))}catch(e){} }
+  if(fbRef&&S.t){try{fbRef.set(JSON.parse(JSON.stringify(S))).catch(()=>{})}catch(e){}}
 };
 const syncBtn=document.getElementById('syncBtn');
-if(syncBtn) syncBtn.onclick=window.setupSync;
+if(syncBtn)syncBtn.onclick=window.setupSync;
 pickSyncFromUrl();
-if(!getSyncCode() && fbReady()) setSyncCode(makeSyncCode());
+if(!getSyncCode())setSyncCode(makeSyncCode());
 connectSync();
 }
 </script>
