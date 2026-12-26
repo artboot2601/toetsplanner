@@ -179,8 +179,8 @@ footer{padding:26px 0 40px;color:var(--mut);font-size:13px}
 <footer><div class="wrap">
  <div>Gemaakt op basis van de toetsplanning en studiewijzers van 2vwo. Bij twijfel geldt wat de docent of de studiewijzer zegt.</div>
  <div style="margin-top:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-  <button id="syncBtn" style="border:2px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 12px;font-weight:600;min-height:40px">Synchroniseren instellen</button>
   <span id="syncStatus" style="font-size:13px;color:var(--mut)">Synchroniseren wordt geladen...</span>
+  <button id="syncBtn" style="border:2px solid var(--line);background:var(--bg);border-radius:10px;padding:6px 10px;font-weight:600;min-height:36px;font-size:13px">Andere sync-code</button>
  </div>
 </div></footer>
 
@@ -362,7 +362,7 @@ try{const r=JSON.parse(localStorage.getItem(LK)||'null');if(r&&r.done)S=Object.a
 let REF=null,tm=null,tmFb=null;
 function save(){S.t=Date.now();try{localStorage.setItem(LK,JSON.stringify(S))}catch(e){}
  if(REF){clearTimeout(tm);tm=setTimeout(()=>{try{REF.set(JSON.parse(JSON.stringify(S))).catch(()=>{})}catch(e){}},1200)}
- if(fbRef){clearTimeout(tmFb);tmFb=setTimeout(()=>{try{fbRef.set(JSON.parse(JSON.stringify(S))).catch(()=>{})}catch(e){}},600)}}
+ if(fbRef){clearTimeout(tmFb);tmFb=setTimeout(()=>{try{fbRef.set(JSON.parse(JSON.stringify(S))).catch(()=>{})}catch(e){}},500)}}
 
 const todayK=key(new Date());
 let sel=inR(todayK)?todayK:(todayK<START?START:END);
@@ -671,7 +671,7 @@ syncOwn();extras();render();
 
 /* synchroniseren tussen apparaten (Firebase Realtime Database) */
 let fbRef=null;
-const FIREBASE_CONFIG_DEFAULT = {
+const FIREBASE_CONFIG = {
   apiKey: "AIzaSyB49iB2WBpvraPk3ONk421W8KiXwGAbz-k",
   authDomain: "print-a550e.firebaseapp.com",
   databaseURL: "https://print-a550e-default-rtdb.europe-west1.firebasedatabase.app",
@@ -680,24 +680,27 @@ const FIREBASE_CONFIG_DEFAULT = {
   messagingSenderId: "977081361265",
   appId: "1:977081361265:web:c894e5565a4f2d0a7a8cd0"
 };
+const DEFAULT_SYNC_CODE='art-2vwo-2027-k8x3m9';
 const SYNC_KEY='art-planner-sync-code';
-function getSyncCode(){try{return localStorage.getItem(SYNC_KEY)||''}catch(e){return ''}}
+function getSyncCode(){try{return localStorage.getItem(SYNC_KEY)||DEFAULT_SYNC_CODE}catch(e){return DEFAULT_SYNC_CODE}}
 function setSyncCode(v){try{if(v)localStorage.setItem(SYNC_KEY,v);else localStorage.removeItem(SYNC_KEY)}catch(e){}}
 function makeSyncCode(){return 'art-'+Math.random().toString(36).slice(2,8)+'-'+Math.random().toString(36).slice(2,8)}
-function syncLink(code){const u=new URL(location.href); u.hash='sync='+encodeURIComponent(code); u.search=''; return u.toString()}
+function syncLink(code){const u=new URL(location.href);u.hash='sync='+encodeURIComponent(code);u.search='';return u.toString()}
 function pickSyncFromUrl(){
   try{
     const m=(location.hash||'').match(/(?:^#|[?&])sync=([^&]+)/);
     if(m){const code=decodeURIComponent(m[1]).trim().toLowerCase();
-      if(code){setSyncCode(code);history.replaceState(null,'',location.pathname+location.search);return code;}}
+      if(code){setSyncCode(code);
+        if(location.protocol!=='file:')history.replaceState(null,'',location.pathname+location.search);
+        return code;}}
   }catch(e){}
   return '';
 }
 function updateSyncStatus(ok,err){
-  const el=document.getElementById('syncStatus'); if(!el)return;
+  const el=document.getElementById('syncStatus');if(!el)return;
   const code=getSyncCode();
-  if(err){el.textContent='Synchroniseren: fout bij verbinden. Controleer internet.';return;}
-  if(!code){el.textContent='Synchroniseren staat uit. Tik op "Synchroniseren instellen".';return;}
+  if(err){el.textContent='Synchroniseren: geen verbinding. Controleer internet.';return;}
+  if(!code){el.textContent='Synchroniseren staat uit.';return;}
   if(ok){
     el.innerHTML='Synchroniseren aan. <button id="copySyncLink" style="border:0;background:none;padding:0;color:inherit;text-decoration:underline;font:inherit;cursor:pointer">Kopieer deel-link</button>';
     const b=document.getElementById('copySyncLink');
@@ -720,9 +723,9 @@ function applyRemote(r){
 }
 function connectSync(){
   updateSyncStatus(false);
-  if(!window.firebase || !FIREBASE_CONFIG_DEFAULT.apiKey){updateSyncStatus(false,true);return;}
+  if(!window.firebase){updateSyncStatus(false,true);return;}
   try{
-    if(!firebase.apps.length)firebase.initializeApp(FIREBASE_CONFIG_DEFAULT);
+    if(!firebase.apps.length)firebase.initializeApp(FIREBASE_CONFIG);
     const code=getSyncCode();
     if(!code){updateSyncStatus(false);return;}
     if(fbRef){try{fbRef.off()}catch(e){}}
@@ -736,8 +739,8 @@ function connectSync(){
   }catch(e){console.warn('sync init error',e);updateSyncStatus(false,e);}
 }
 window.setupSync=function(){
-  const cur=getSyncCode()||makeSyncCode();
-  const v=prompt('Synchronisatie-code (dezelfde op al je apparaten).\n\nTip: laat deze code staan en gebruik op je andere apparaat "Kopieer deel-link".\nLaat leeg om synchroniseren uit te zetten.',cur);
+  const cur=getSyncCode()||DEFAULT_SYNC_CODE;
+  const v=prompt('Synchronisatie-code (dezelfde op al je apparaten).\n\nStandaard werkt alles al automatisch. Laat leeg om terug te gaan naar de standaardcode, of tik een eigen code.',cur);
   if(v===null)return;
   setSyncCode(v.trim().toLowerCase());
   if(fbRef){try{fbRef.off()}catch(e){}fbRef=null;}
@@ -747,7 +750,6 @@ window.setupSync=function(){
 const syncBtn=document.getElementById('syncBtn');
 if(syncBtn)syncBtn.onclick=window.setupSync;
 pickSyncFromUrl();
-if(!getSyncCode())setSyncCode(makeSyncCode());
 connectSync();
 }
 </script>
