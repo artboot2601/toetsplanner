@@ -178,10 +178,7 @@ footer{padding:26px 0 40px;color:var(--mut);font-size:13px}
 </div></section>
 <footer><div class="wrap">
  <div>Gemaakt op basis van de toetsplanning en studiewijzers van 2vwo. Bij twijfel geldt wat de docent of de studiewijzer zegt.</div>
- <div style="margin-top:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-  <span id="syncStatus" style="font-size:13px;color:var(--mut)">Synchroniseren wordt geladen...</span>
-  <button id="syncBtn" style="border:2px solid var(--line);background:var(--bg);border-radius:10px;padding:6px 10px;font-weight:600;min-height:36px;font-size:13px">Andere sync-code</button>
- </div>
+ <div id="syncStatus" style="font-size:13px;color:var(--mut);margin-top:8px">Synchroniseren wordt geladen...</div>
 </div></footer>
 
 <style>
@@ -359,10 +356,9 @@ const CHECK='<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.
 const LK='art-planner-v1';
 let S={done:{},cards:{},sp:{},best:{},own:[],pts:0,t:0};
 try{const r=JSON.parse(localStorage.getItem(LK)||'null');if(r&&r.done)S=Object.assign(S,r)}catch(e){}
-let REF=null,tm=null,tmFb=null;
+let tmFb=null;
 function save(){S.t=Date.now();try{localStorage.setItem(LK,JSON.stringify(S))}catch(e){}
- if(REF){clearTimeout(tm);tm=setTimeout(()=>{try{REF.set(JSON.parse(JSON.stringify(S))).catch(()=>{})}catch(e){}},1200)}
- if(fbRef){clearTimeout(tmFb);tmFb=setTimeout(()=>{try{fbRef.set(JSON.parse(JSON.stringify(S))).catch(()=>{})}catch(e){}},500)}}
+ if(fbRef){clearTimeout(tmFb);tmFb=setTimeout(()=>{try{fbRef.set(JSON.parse(JSON.stringify(S))).catch(()=>{})}catch(e){}},400)}}
 
 const todayK=key(new Date());
 let sel=inR(todayK)?todayK:(todayK<START?START:END);
@@ -669,7 +665,7 @@ $('osave').onclick=()=>{const n=$('oname').value.trim()||'Mijn lijst',lines=$('o
 
 syncOwn();extras();render();
 
-/* synchroniseren tussen apparaten (Firebase Realtime Database) */
+/* automatisch synchroniseren tussen apparaten (Firebase Realtime Database) */
 let fbRef=null;
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyB49iB2WBpvraPk3ONk421W8KiXwGAbz-k",
@@ -680,37 +676,8 @@ const FIREBASE_CONFIG = {
   messagingSenderId: "977081361265",
   appId: "1:977081361265:web:c894e5565a4f2d0a7a8cd0"
 };
-const DEFAULT_SYNC_CODE='art-2vwo-2027-k8x3m9';
-const SYNC_KEY='art-planner-sync-code';
-function getSyncCode(){try{return localStorage.getItem(SYNC_KEY)||DEFAULT_SYNC_CODE}catch(e){return DEFAULT_SYNC_CODE}}
-function setSyncCode(v){try{if(v)localStorage.setItem(SYNC_KEY,v);else localStorage.removeItem(SYNC_KEY)}catch(e){}}
-function makeSyncCode(){return 'art-'+Math.random().toString(36).slice(2,8)+'-'+Math.random().toString(36).slice(2,8)}
-function syncLink(code){const u=new URL(location.href);u.hash='sync='+encodeURIComponent(code);u.search='';return u.toString()}
-function pickSyncFromUrl(){
-  try{
-    const m=(location.hash||'').match(/(?:^#|[?&])sync=([^&]+)/);
-    if(m){const code=decodeURIComponent(m[1]).trim().toLowerCase();
-      if(code){setSyncCode(code);
-        if(location.protocol!=='file:')history.replaceState(null,'',location.pathname+location.search);
-        return code;}}
-  }catch(e){}
-  return '';
-}
-function updateSyncStatus(ok,err){
-  const el=document.getElementById('syncStatus');if(!el)return;
-  const code=getSyncCode();
-  if(err){el.textContent='Synchroniseren: geen verbinding. Controleer internet.';return;}
-  if(!code){el.textContent='Synchroniseren staat uit.';return;}
-  if(ok){
-    el.innerHTML='Synchroniseren aan. <button id="copySyncLink" style="border:0;background:none;padding:0;color:inherit;text-decoration:underline;font:inherit;cursor:pointer">Kopieer deel-link</button>';
-    const b=document.getElementById('copySyncLink');
-    if(b)b.onclick=async()=>{const link=syncLink(code);
-      try{await navigator.clipboard.writeText(link);b.textContent='Link gekopieerd!';}
-      catch(e){prompt('Kopieer deze link en open hem op je andere apparaat:',link);}};
-    return;
-  }
-  el.textContent='Synchroniseren: verbinden...';
-}
+const SYNC_PATH='planners/art-2vwo-2027-k8x3m9';
+function setSyncStatus(txt){const el=document.getElementById('syncStatus');if(el)el.textContent=txt}
 function applyRemote(r){
   if(!r)return;
   if((r.t||0)>(S.t||0)){
@@ -722,34 +689,20 @@ function applyRemote(r){
   }
 }
 function connectSync(){
-  updateSyncStatus(false);
-  if(!window.firebase){updateSyncStatus(false,true);return;}
+  setSyncStatus('Synchroniseren...');
+  if(!window.firebase){setSyncStatus('');return;}
   try{
     if(!firebase.apps.length)firebase.initializeApp(FIREBASE_CONFIG);
-    const code=getSyncCode();
-    if(!code){updateSyncStatus(false);return;}
     if(fbRef){try{fbRef.off()}catch(e){}}
-    fbRef=firebase.database().ref('planners/'+encodeURIComponent(code));
+    fbRef=firebase.database().ref(SYNC_PATH);
     fbRef.on('value',snap=>{
       const r=snap.val();
       if(r)applyRemote(r);
       else if(S.t){try{fbRef.set(JSON.parse(JSON.stringify(S))).catch(()=>{})}catch(e){}}
-      updateSyncStatus(true);
-    },err=>{console.warn('sync error',err);updateSyncStatus(false,err);});
-  }catch(e){console.warn('sync init error',e);updateSyncStatus(false,e);}
+      setSyncStatus('Synchroniseren aan');
+    },err=>{console.warn('sync error',err);setSyncStatus('Geen verbinding met de database');});
+  }catch(e){console.warn('sync init error',e);setSyncStatus('');}
 }
-window.setupSync=function(){
-  const cur=getSyncCode()||DEFAULT_SYNC_CODE;
-  const v=prompt('Synchronisatie-code (dezelfde op al je apparaten).\n\nStandaard werkt alles al automatisch. Laat leeg om terug te gaan naar de standaardcode, of tik een eigen code.',cur);
-  if(v===null)return;
-  setSyncCode(v.trim().toLowerCase());
-  if(fbRef){try{fbRef.off()}catch(e){}fbRef=null;}
-  connectSync();
-  if(fbRef&&S.t){try{fbRef.set(JSON.parse(JSON.stringify(S))).catch(()=>{})}catch(e){}}
-};
-const syncBtn=document.getElementById('syncBtn');
-if(syncBtn)syncBtn.onclick=window.setupSync;
-pickSyncFromUrl();
 connectSync();
 }
 </script>
